@@ -9,9 +9,11 @@ Real backend-enforced rules (not frontend-only):
 - workshop packing shortage calculation, Excel import with row errors,
   Excel/PDF reports, QR kit labels
 """
+import hmac
 import io
 import math
 import os
+import time as time_module
 from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
 
@@ -206,6 +208,33 @@ class ChangePasswordIn(BaseModel):
     new_password: str
 
 
+class AdminSetupIn(BaseModel):
+    email: str
+    setup_token: str
+    new_password: str
+
+
+# One-time admin setup: only active while SETUP_TOKEN is set in the
+# environment, and only for an admin who still has a temporary password
+# (must_change_password). Every rejection returns the same generic error so
+# the endpoint reveals nothing about tokens, accounts or setup state.
+_SETUP_GENERIC_ERROR = "Setup could not be completed. Check the details and try again."
+_SETUP_MAX_FAILURES = 10
+_SETUP_WINDOW_SECONDS = 15 * 60
+_setup_failures: dict = {}
+
+
+def _setup_rate_limited(key: str) -> bool:
+    cutoff = time_module.time() - _SETUP_WINDOW_SECONDS
+    attempts = [t for t in _setup_failures.get(key, []) if t > cutoff]
+    _setup_failures[key] = attempts
+    return len(attempts) >= _SETUP_MAX_FAILURES
+
+
+def _setup_record_failure(key: str):
+    _setup_failures.setdefault(key, []).append(time_module.time())
+
+
 @app.get("/api/health")
 def health(db: DBSession = Depends(get_db)):
     return {
@@ -252,6 +281,53 @@ def change_password(body: ChangePasswordIn, user: User = Depends(get_current_use
     user.token_version += 1  # invalidate every older session
     db.commit()
     return {"ok": True, "token": make_token(user.id, user.token_version), "user": user_dict(user)}
+
+
+@app.post("/api/setup/admin-password")
+def setup_admin_password(body: AdminSetupIn, request: Request,
+                         db: DBSession = Depends(get_db)):
+    """One-time admin password setup.
+
+    Lets the account owner set their own admin password (e.g. filled from a
+    password manager) without any temporary password being shared. Active
+    only while SETUP_TOKEN is set; remove that env var after setup. Works
+    once per admin: after success must_change_password is false, so the
+    same token can never set the password again.
+    """
+    client_ip = request.client.host if request.client else "unknown"
+    if _setup_rate_limited(client_ip):
+        raise HTTPException(400, _SETUP_GENERIC_ERROR)
+
+    expected_token = os.getenv("SETUP_TOKEN", "").strip()
+    user = db.query(User).filter(
+        User.email == body.email.strip().lower()).first()
+    eligible = bool(
+        expected_token
+        and hmac.compare_digest(body.setup_token.strip(), expected_token)
+        and user
+        and user.is_active
+        and user.role == "admin"
+        and user.must_change_password
+    )
+    if not eligible:
+        _setup_record_failure(client_ip)
+        raise HTTPException(400, _SETUP_GENERIC_ERROR)
+
+    problem = validate_password_strength(body.new_password)
+    if problem:
+        raise HTTPException(400, problem)
+    if verify_password(body.new_password, user.password_hash):
+        raise HTTPException(
+            400, "New password must be different from the temporary password.")
+
+    user.password_hash = hash_password(body.new_password)
+    user.must_change_password = False
+    user.token_version += 1  # invalidate every older session
+    log_tx(db, type="admin_setup", user=user,
+           note=f"Admin password set via one-time setup for {user.email}.")
+    db.commit()
+    return {"ok": True,
+            "message": "Admin password set. Sign in with your new password."}
 
 
 # ---------------------------------------------------------------- components
@@ -1144,6 +1220,13 @@ def clear_sample_data(body: ClearSampleIn, user: User = Depends(require_role("ad
 # ---------------------------------------------------------------- frontend
 @app.get("/")
 def index():
+    return FileResponse(FRONTEND, media_type="text/html")
+
+
+@app.get("/setup")
+def setup_page():
+    # One-time admin setup page. Deliberately not linked from the login
+    # page; reachable only by direct URL while SETUP_TOKEN is configured.
     return FileResponse(FRONTEND, media_type="text/html")
 
 

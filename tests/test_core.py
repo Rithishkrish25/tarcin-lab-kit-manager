@@ -301,3 +301,97 @@ def test_health_reports_persistence_honestly():
     assert r.status_code == 200
     assert r.json()["database"] == "sqlite"
     assert r.json()["persistent"] is False
+
+
+# ------------------------------------------------------------------ one-time admin setup
+def test_admin_setup_flow():
+    generic = "Setup could not be completed. Check the details and try again."
+    payload = {"email": "setup-admin@test.local", "setup_token": "test-setup-token",
+               "new_password": "SetupChosen123"}
+
+    # Setup page loads with password-manager friendly fields, and the login
+    # page does not link to it.
+    page = client.get("/setup")
+    assert page.status_code == 200
+    assert 'autocomplete="username"' in page.text
+    assert 'autocomplete="new-password"' in page.text
+    assert "/setup" not in client.get("/").text.split("renderSetup")[0].split("renderLogin")[1]
+
+    # Disabled without SETUP_TOKEN env: generic rejection.
+    os.environ.pop("SETUP_TOKEN", None)
+    r = client.post("/api/setup/admin-password", json=payload)
+    assert r.status_code == 400 and r.json()["detail"] == generic
+
+    os.environ["SETUP_TOKEN"] = "test-setup-token"
+    try:
+        # A fresh admin still on a temporary password, plus a non-admin.
+        for name, email, role, temp in (
+                ("Setup Admin", "setup-admin@test.local", "admin", "TempSetup123"),
+                ("Setup Intern", "setup-intern@test.local", "intern", "TempSetup123")):
+            r = client.post("/api/users", headers=auth("admin"), json={
+                "name": name, "email": email, "role": role,
+                "temporary_password": temp})
+            assert r.status_code == 200, r.text
+
+        # Wrong token rejected generically.
+        r = client.post("/api/setup/admin-password",
+                        json={**payload, "setup_token": "wrong-token"})
+        assert r.status_code == 400 and r.json()["detail"] == generic
+
+        # Non-admin rejected generically, same message.
+        r = client.post("/api/setup/admin-password",
+                        json={**payload, "email": "setup-intern@test.local"})
+        assert r.status_code == 400 and r.json()["detail"] == generic
+
+        # Unknown email rejected generically.
+        r = client.post("/api/setup/admin-password",
+                        json={**payload, "email": "nobody@test.local"})
+        assert r.status_code == 400 and r.json()["detail"] == generic
+
+        # Already-setup admin (password already changed) rejected generically.
+        r = client.post("/api/setup/admin-password",
+                        json={**payload, "email": "admin@test.local"})
+        assert r.status_code == 400 and r.json()["detail"] == generic
+
+        # Weak password rejected with the same rules as change-password.
+        r = client.post("/api/setup/admin-password",
+                        json={**payload, "new_password": "short"})
+        assert r.status_code == 400 and "at least 8" in r.json()["detail"]
+
+        # Existing session from the temporary password must be invalidated.
+        r = client.post("/api/auth/login", json={
+            "email": "setup-admin@test.local", "password": "TempSetup123"})
+        assert r.status_code == 200 and r.json()["user"]["must_change_password"] is True
+        old_token = r.json()["token"]
+
+        # Correct token sets the chosen password exactly once.
+        r = client.post("/api/setup/admin-password", json=payload)
+        assert r.status_code == 200, r.text
+        assert "Sign in with your new password" in r.json()["message"]
+
+        # Old temporary password and old session no longer work.
+        r = client.post("/api/auth/login", json={
+            "email": "setup-admin@test.local", "password": "TempSetup123"})
+        assert r.status_code == 401
+        assert client.get("/api/dashboard",
+                          headers={"Authorization": f"Bearer {old_token}"}).status_code == 401
+
+        # New password logs in with full dashboard access, no forced change.
+        r = client.post("/api/auth/login", json={
+            "email": "setup-admin@test.local", "password": "SetupChosen123"})
+        assert r.status_code == 200, r.text
+        assert r.json()["user"]["must_change_password"] is False
+        dash = client.get("/api/dashboard",
+                          headers={"Authorization": f"Bearer {r.json()['token']}"})
+        assert dash.status_code == 200
+
+        # Second use of the same token is rejected (already set up).
+        r = client.post("/api/setup/admin-password",
+                        json={**payload, "new_password": "AnotherPass123"})
+        assert r.status_code == 400 and r.json()["detail"] == generic
+
+        # Setup event is in the audit log.
+        audit = client.get("/api/audit", headers=auth("admin")).json()["transactions"]
+        assert any(t["type"] == "admin_setup" for t in audit)
+    finally:
+        os.environ.pop("SETUP_TOKEN", None)

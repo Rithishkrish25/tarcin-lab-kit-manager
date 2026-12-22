@@ -90,12 +90,19 @@ Run tests:
    via its QR link, confirm the dashboard reflects it and a report downloads.
 5. After first login, seed passwords in env are only used when the users
    table is empty; rotate them in the app (Users → Reset password) as needed.
+6. Optional one-time admin setup: instead of sharing a temporary admin
+   password, set `SETUP_TOKEN` (long random string) in env, open `/setup`
+   (direct URL only, not linked from login), and let the admin set their own
+   password with the token. It works once, only while the admin still has a
+   temporary password. Remove `SETUP_TOKEN` from env immediately after.
 
 ## API summary
 
 ```
 GET  /api/health
 POST /api/auth/login | /api/auth/change-password | /api/auth/logout   GET /api/auth/me
+POST /api/setup/admin-password   (one-time, only while SETUP_TOKEN env is set)
+GET  /setup                      one-time admin setup page (direct URL only)
 GET/POST /api/components        PUT/DELETE /api/components/{id}
 POST /api/components/import     GET /api/components/import-template.xlsx
 GET/POST /api/kits              GET /api/kits/by-code/{code}

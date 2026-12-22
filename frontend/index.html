@@ -203,6 +203,49 @@ function renderChangePassword(forced){
     }catch(ex){err.textContent=ex.message;err.style.display="block";}
   });
 }
+function renderSetup(){
+  $("#app").innerHTML=`
+  <div class="auth-wrap"><div class="auth-card">
+    <div class="auth-logo">T</div>
+    <h1>Set up admin password</h1>
+    <p class="sub">One-time setup for the lab admin account. Enter the setup token you were given and choose your own password.</p>
+    <form id="setup-form">
+      <label for="setup-email">Admin email</label>
+      <input id="setup-email" name="email" type="email" autocomplete="username" required placeholder="admin@example.com">
+      <label for="setup-token">Setup token</label>
+      <input id="setup-token" name="setup_token" type="password" autocomplete="off" required placeholder="Paste the one-time setup token">
+      <label for="setup-password">New password</label>
+      <input id="setup-password" name="new_password" type="password" autocomplete="new-password" required placeholder="At least 8 characters, letters + numbers">
+      <label for="setup-confirm">Confirm new password</label>
+      <input id="setup-confirm" name="confirm_password" type="password" autocomplete="new-password" required placeholder="Repeat your new password">
+      <div class="form-error" id="setup-error"></div>
+      <div class="alert-row grey" id="setup-success" style="display:none;margin-top:14px"></div>
+      <button class="btn" type="submit" id="setup-btn">Set admin password</button>
+    </form>
+    <p class="auth-foot">This page works once, only while setup is enabled. After setup, sign in with your new password.</p>
+  </div></div>`;
+  $("#setup-form").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const err=$("#setup-error"),ok=$("#setup-success"),btn=$("#setup-btn");
+    err.style.display="none";ok.style.display="none";
+    if($("#setup-password").value!==$("#setup-confirm").value){
+      err.textContent="New passwords do not match.";err.style.display="block";return;
+    }
+    btn.disabled=true;btn.textContent="Setting password…";
+    try{
+      const data=await api("/api/setup/admin-password",{method:"POST",body:{
+        email:$("#setup-email").value.trim(),
+        setup_token:$("#setup-token").value.trim(),
+        new_password:$("#setup-password").value}});
+      ok.innerHTML=`<span>✓</span><div><b>${esc(data.message)}</b><br><a href="/">Go to sign in</a></div>`;
+      ok.style.display="flex";
+      btn.textContent="Password set";
+    }catch(ex){
+      err.textContent=ex.message;err.style.display="block";
+      btn.disabled=false;btn.textContent="Set admin password";
+    }
+  });
+}
 function logout(silent){
   token="";me=null;localStorage.removeItem("labkit_token");
   if(!silent)toast("Logged out.");
@@ -714,6 +757,7 @@ async function viewSettings(){
 
 /* ---------------- boot ---------------- */
 (async function boot(){
+  if(location.pathname==="/setup"){renderSetup();return;}
   if(!token){renderLogin();return;}
   try{
     const data=await api("/api/auth/me");me=data.user;afterLogin();
