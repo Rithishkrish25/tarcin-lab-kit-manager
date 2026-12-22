@@ -365,6 +365,133 @@ td{padding:13px 8px}
 .auth-card:has(#setup-form) .btn{margin-top:14px;padding:11px}
 .auth-card:has(#setup-form) .secure-note{margin-top:10px}
 .auth-card:has(#setup-form) .auth-foot{margin-top:7px}
+
+/* ---------- auth v4: impressive two-column starting page ---------- */
+.auth-wrap{height:100vh;height:100dvh;overflow:hidden;display:grid;grid-template-columns:1.12fr .88fr;background:var(--navy);padding:0}
+.auth-left{color:#C9D2DF;padding:clamp(22px,4vh,44px) clamp(30px,4.5vw,64px);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.auth-brand-row{display:flex;align-items:center;gap:14px;flex:none}
+.auth-brand-row .logo-mark{width:46px;height:46px;border-radius:11px;background:#fff;color:var(--navy)}
+.auth-brand-row .logo-mark svg{width:27px;height:27px}
+.auth-brand-row .bn{color:#fff;font-size:19px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.auth-brand-row .bm{font-size:11px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:#A9B6C8;margin-top:3px}
+.auth-hero{margin:auto 0;padding:clamp(14px,2.6vh,30px) 0;min-height:0}
+.auth-eyebrow{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.32);color:#fff;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;padding:6px 12px;border-radius:99px;margin-bottom:clamp(12px,2.2vh,22px)}
+.auth-eyebrow svg{width:14px;height:14px}
+.auth-headline{color:#fff;font-size:clamp(34px,4.4vw,58px);line-height:1.04;letter-spacing:-.038em;font-weight:700;max-width:620px}
+.auth-subline{color:#C9D2DF;font-size:clamp(14px,1.25vw,17px);line-height:1.55;margin:clamp(12px,2vh,20px) 0 clamp(16px,2.6vh,28px);max-width:540px}
+.auth-feats{display:grid;gap:clamp(9px,1.6vh,15px);max-width:560px}
+.auth-feats li{list-style:none;display:flex;gap:13px;align-items:flex-start}
+.auth-feats .fic{width:36px;height:36px;border-radius:9px;background:transparent;border:1px solid rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;color:#fff;flex:none}
+.auth-feats .fic svg{width:18px;height:18px}
+.auth-feats b{color:#fff;display:block;font-size:14.5px;font-weight:600;letter-spacing:-.01em;line-height:1.35}
+.auth-feats span{color:#A9B6C8;font-size:13px;line-height:1.45}
+.auth-preview{margin-top:clamp(16px,2.8vh,30px);background:#fff;border-radius:14px;padding:16px 18px 14px;max-width:560px;box-shadow:0 24px 50px rgba(0,0,0,.30);color:var(--ink)}
+.auth-preview .pv-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.auth-preview .pv-title{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--slate-500)}
+.auth-preview .pv-tag{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--navy);border:1px solid var(--line);border-radius:99px;padding:2px 8px}
+.pv-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.pv-kpi b{display:block;font-size:clamp(20px,2vw,27px);font-weight:700;letter-spacing:-.03em;color:var(--navy);font-variant-numeric:tabular-nums;line-height:1.1}
+.pv-kpi b small{font-size:14px;color:var(--slate-400);font-weight:600}
+.pv-kpi span{font-size:11px;font-weight:600;color:var(--slate-500);letter-spacing:.02em}
+.pv-row{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line-soft);margin-top:13px;padding-top:12px;font-size:12.5px}
+.pv-row .dot{width:7px;height:7px;border-radius:50%;background:var(--red);flex:none}
+.pv-row b{color:var(--navy);font-weight:600}
+.pv-row span{color:var(--muted)}
+.pv-bar{flex:1;height:6px;border-radius:99px;background:#E8ECF1;overflow:hidden;min-width:60px}
+.pv-bar i{display:block;height:100%;background:var(--navy);border-radius:99px}
+.pv-pct{font-variant-numeric:tabular-nums;font-weight:600;color:var(--navy)}
+.auth-right{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:clamp(18px,3vh,36px) clamp(20px,3.5vw,48px);min-height:0;overflow:hidden}
+.auth-card{width:100%;max-width:430px;background:#fff;border-radius:16px;padding:clamp(24px,3.6vh,40px) clamp(24px,3vw,40px);box-shadow:0 24px 60px rgba(0,0,0,.28);margin:auto 0}
+.auth-card h1{border-top:0;padding-top:0;font-size:clamp(24px,3.2vh,30px)}
+.auth-card .sub{font-size:14px;margin:7px 0 4px}
+.auth-page-foot{flex:none;text-align:center;color:#A9B6C8;font-size:12px;letter-spacing:.04em;padding-top:12px}
+/* compact variants: setup / change password */
+.auth-compact .auth-preview,.auth-compact .auth-feats{display:none}
+.auth-compact .auth-headline{font-size:clamp(30px,3.6vw,46px)}
+.auth-card:has(#setup-form),.auth-card:has(#cp-form){padding-top:clamp(20px,3vh,32px);padding-bottom:clamp(18px,2.6vh,28px)}
+/* short screens: shrink gracefully, never scroll */
+@media(max-height:820px){
+ .auth-preview{padding:13px 16px 11px;margin-top:16px}
+ .pv-row{margin-top:10px;padding-top:9px}
+ .auth-headline{font-size:clamp(30px,3.8vw,46px)}
+}
+@media(max-height:720px){
+ .auth-preview{display:none}
+ .auth-feats{gap:9px}
+ .auth-subline{margin-bottom:16px}
+}
+@media(max-height:600px){
+ .auth-feats li:nth-child(3){display:none}
+ .auth-eyebrow{display:none}
+}
+/* mobile: stack, still one screen */
+@media(max-width:860px){
+ .auth-wrap{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+ .auth-left{padding:20px 22px 4px}
+ .auth-brand-row .logo-mark{width:40px;height:40px;border-radius:10px}
+ .auth-brand-row .bn{font-size:17px}
+ .auth-hero{margin:0;padding:16px 0 6px}
+ .auth-eyebrow{display:none}
+ .auth-headline{font-size:clamp(26px,7.4vw,34px);line-height:1.08}
+ .auth-subline,.auth-feats,.auth-preview{display:none}
+ .auth-right{padding:10px 16px 12px;justify-content:flex-start}
+ .auth-card{max-width:460px;padding:22px 22px 20px;border-radius:14px}
+ .auth-card h1{font-size:23px}
+ .auth-page-foot{padding-top:9px}
+ .auth-compact .auth-headline{font-size:clamp(24px,6.8vw,30px)}
+}
+@media(max-width:860px) and (max-height:700px){
+ .auth-headline{font-size:24px}
+ .auth-hero{padding:10px 0 2px}
+ .auth-card{padding:18px 20px 16px}
+}
+
+
+/* auth v4 fix: headline specificity + compact feature row */
+.auth-hero .auth-headline{font-size:clamp(32px,min(3.9vw,6vh),54px);line-height:1.05}
+.auth-hero .auth-subline{font-size:clamp(14px,1.15vw,16.5px)}
+.auth-feats{grid-template-columns:repeat(3,1fr);gap:18px;max-width:640px}
+.auth-feats li{flex-direction:column;gap:9px}
+.auth-feats b{font-size:13.5px}
+.auth-feats span{font-size:12px;line-height:1.5}
+.auth-preview{max-width:640px}
+.pv-kpi b small{font-size:15px;margin-left:2px}
+@media(max-width:860px){
+ .auth-hero{display:block}
+ .auth-hero .auth-headline{font-size:clamp(26px,7.4vw,34px)}
+ .auth-feats{display:none}
+}
+@media(max-width:860px) and (max-height:700px){
+ .auth-hero .auth-headline{font-size:24px}
+}
+
+
+@media(max-height:820px) and (min-width:861px){
+ .auth-left{padding-top:24px;padding-bottom:24px}
+ .auth-hero{padding:10px 0}
+ .auth-eyebrow{margin-bottom:14px}
+ .auth-hero .auth-subline{margin:12px 0 18px}
+ .auth-preview{margin-top:18px;padding:13px 16px 11px}
+ .pv-head{margin-bottom:9px}
+ .pv-row{margin-top:9px;padding-top:8px}
+}
+
+
+@media(max-height:820px) and (min-width:861px){.auth-feats .fic{width:32px;height:32px}.auth-hero .auth-headline{font-size:clamp(30px,min(3.7vw,5.7vh),50px)}}
+
+
+.auth-hero .auth-headline{color:#fff}
+
+
+.auth-left{padding:clamp(20px,3vh,36px) clamp(30px,4.5vw,64px)}
+.auth-hero{padding:clamp(10px,2vh,22px) 0}
+.auth-eyebrow{margin-bottom:clamp(12px,2vh,18px)}
+.auth-hero .auth-headline{font-size:clamp(32px,min(3.6vw,5.6vh),50px);max-width:680px}
+.auth-hero .auth-subline{margin:clamp(11px,1.8vh,16px) 0 clamp(14px,2.2vh,22px)}
+.auth-preview{margin-top:clamp(14px,2.4vh,24px);padding:14px 18px 12px}
+.pv-head{margin-bottom:10px}
+.pv-row{margin-top:10px;padding-top:9px}
+
 @media print{.sidebar,.topbar,.toolbar,.no-print,.sample-banner{display:none!important}.main{margin:0;width:100%;padding:0}}
 </style>
 </head>
@@ -458,19 +585,40 @@ function closeModal(){$("#modal-bg").style.display="none";$("#modal").innerHTML=
 $("#modal-bg").addEventListener("click",e=>{if(e.target.id==="modal-bg")closeModal();});
 
 /* ---------------- auth screens ---------------- */
-function authShell(inner){
+function authShell(inner,compact){
   return `
-  <div class="auth-wrap">
-    <main class="auth-card">
-      <div class="auth-brand-head">
+  <div class="auth-wrap${compact?" auth-compact":""}">
+    <section class="auth-left">
+      <div class="auth-brand-row">
         ${logoMark()}
-        <div class="auth-brand-name">Tarcin Lab Kit Manager</div>
-        <div class="auth-brand-micro">Tarcin Robotics</div>
-        <p class="auth-tagline">Lab kits, component stock and workshop packing — always accounted for.</p>
+        <div><div class="bn">Tarcin Lab Kit Manager</div><div class="bm">Tarcin Robotics</div></div>
       </div>
-      ${inner}
-    </main>
-    <p class="auth-page-foot">Built for the Tarcin Robotics lab team</p>
+      <div class="auth-hero">
+        <span class="auth-eyebrow">${icon("zap")} Robotics lab operations</span>
+        <p class="auth-headline">Every kit. Every component. Always accounted for.</p>
+        <p class="auth-subline">Track lab stock, issue QR-labelled kits, plan workshop packing and catch overdue returns — before they become a problem on workshop day.</p>
+        <ul class="auth-feats">
+          <li><div class="fic">${icon("qr")}</div><div><b>QR kit issue &amp; return</b><span>Scan a kit box to issue it. Double-issue is blocked by the system.</span></div></li>
+          <li><div class="fic">${icon("alert")}</div><div><b>Overdue &amp; low-stock alerts</b><span>See late returns and components running low, right on the dashboard.</span></div></li>
+          <li><div class="fic">${icon("calendar")}</div><div><b>Workshop packing lists</b><span>Per-team quantities, spares and shortage warnings, ready to print.</span></div></li>
+        </ul>
+        <div class="auth-preview" aria-hidden="true">
+          <div class="pv-head"><span class="pv-title">Lab dashboard</span><span class="pv-tag">Sample preview</span></div>
+          <div class="pv-kpis">
+            <div class="pv-kpi"><b>4<small>/5</small></b><span>Kits available</span></div>
+            <div class="pv-kpi"><b>245</b><span>Component units</span></div>
+            <div class="pv-kpi"><b>1</b><span>Overdue issue</span></div>
+            <div class="pv-kpi"><b>1</b><span>Low-stock item</span></div>
+          </div>
+          <div class="pv-row"><span class="dot"></span><span><b>TRC-KIT-005</b> overdue — follow up first</span></div>
+          <div class="pv-row"><span><b>Stock health</b></span><div class="pv-bar"><i style="width:86%"></i></div><span class="pv-pct">86%</span></div>
+        </div>
+      </div>
+    </section>
+    <div class="auth-right">
+      <main class="auth-card">${inner}</main>
+      <p class="auth-page-foot">Built for the Tarcin Robotics lab team</p>
+    </div>
   </div>`;
 }
 function pwField(id,label,autocomplete,placeholder){
@@ -520,7 +668,7 @@ function renderChangePassword(forced){
       <div class="form-error" id="cp-error"></div>
       <button class="btn" type="submit">Save new password</button>
     </form>
-    ${forced?`<p class="auth-foot">Signed in as ${esc(me.email)} · <a href="#" id="cp-logout">Log out</a></p>`:`<p class="auth-foot"><a href="#" id="cp-back">Back to dashboard</a></p>`}`);
+    ${forced?`<p class="auth-foot">Signed in as ${esc(me.email)} · <a href="#" id="cp-logout">Log out</a></p>`:`<p class="auth-foot"><a href="#" id="cp-back">Back to dashboard</a></p>`}`,true);
   wirePwToggles();
   const lo=$("#cp-logout");if(lo)lo.addEventListener("click",e=>{e.preventDefault();logout();});
   const back=$("#cp-back");if(back)back.addEventListener("click",e=>{e.preventDefault();renderShell();showView("settings");});
@@ -554,7 +702,7 @@ function renderSetup(){
       <button class="btn" type="submit" id="setup-btn">Set admin password</button>
     </form>
     <p class="secure-note">${icon("shield")} This page works once, only while setup is enabled.</p>
-    <p class="auth-foot">After setup, sign in with your new password.</p>`);
+    <p class="auth-foot">After setup, sign in with your new password.</p>`,true);
   wirePwToggles();
   $("#setup-form").addEventListener("submit",async e=>{
     e.preventDefault();
