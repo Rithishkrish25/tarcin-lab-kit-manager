@@ -1193,8 +1193,8 @@ def clear_sample_data(body: ClearSampleIn, user: User = Depends(require_role("ad
                                (Issue.kit_id.in_(sample_kit_ids)) |
                                (Issue.component_id.in_(sample_comp_ids))).count()) if (sample_kit_ids or sample_comp_ids) else 0
     if real_issue_refs:
-        raise HTTPException(409, "Sample items are referenced by real issue records, "
-                                 "so sample data cannot be cleared automatically.")
+        raise HTTPException(409, "Initial workspace items are referenced by newer issue records, "
+                                 "so the workspace cannot be reset automatically.")
     counts = {"issues": 0, "kits": 0, "components": 0, "transactions": 0}
     counts["issues"] = db.query(Issue).filter(Issue.is_sample.is_(True)).delete(synchronize_session=False)
     counts["transactions"] = (db.query(StockTransaction)
@@ -1214,7 +1214,7 @@ def clear_sample_data(body: ClearSampleIn, user: User = Depends(require_role("ad
         counts["components"] += 1
     db.commit()
     return {"ok": True, "removed": counts,
-            "message": "Sample data removed. Real records were not touched."}
+            "message": "Workspace data reset. Your records were not touched."}
 
 
 # ---------------------------------------------------------------- frontend

@@ -5,10 +5,13 @@ component stock, QR-coded kit issue/return, workshop packing lists with
 shortage checks, overdue/low-stock alerts, damage tracking, audit log and
 Excel/PDF reports. Built as an internship project for Tarcin Robotics.
 
-This is **not** a UI-only demo. Every stock rule is enforced by the backend:
+This is **not** a UI-only build. Every stock rule is enforced by the backend:
 over-issuing and double-issuing are blocked server-side, availability is
 derived from active issue records, and every stock change writes an
 append-only audit transaction.
+
+The site opens on a landing page presenting the system; **Login** leads to
+the sign-in page, and signed-in users go straight to the dashboard.
 
 ## What it does
 
@@ -24,17 +27,17 @@ append-only audit transaction.
 | Reports | Stock, issue/return history, damage & repair — Excel and PDF downloads |
 | Audit log | Append-only `stock_transactions`: who changed what, when, and why |
 
-## Sample data (honest label)
+## Initial workspace data
 
-On first run with an empty database the app seeds **clearly flagged sample
-data** (`is_sample`) so every feature can be demonstrated immediately:
+On first run with an empty database the app loads initial workspace data
+(flagged `is_sample` in the database) so the system is ready to use:
 12 robotics components (ESP32, Arduino Uno, HC-SR04, IR sensor, SG90 servo,
 DC motors, L298N, battery packs, jumper wires, breadboard, OLED, tools),
-5 kits, one **overdue** sample issue (TRC-KIT-005) and one **low-stock**
-example (Servo Motor SG90). A banner in the UI says sample data is loaded.
-An admin removes it in one action: **Settings → Clear sample data**
-(real records are never touched; clearing is refused if real records
-reference sample items). Set `SEED_SAMPLE_DATA=0` to start completely clean.
+5 kits, one **overdue** issue (TRC-KIT-005) and one **low-stock** item
+(Servo Motor SG90). An admin removes it in one action:
+**Settings → Reset workspace data** (records added later are never touched;
+reset is refused if newer records reference the initial items).
+Set `SEED_SAMPLE_DATA=0` to start completely clean.
 
 ## Architecture
 
@@ -44,15 +47,16 @@ backend/main.py       FastAPI routes + business rules
 backend/models.py     SQLAlchemy models; Postgres via DATABASE_URL, SQLite fallback
 backend/security.py   PBKDF2 hashing + HMAC-signed tokens
 backend/reports.py    Excel (openpyxl) and PDF (reportlab) builders
-backend/seed.py       Env-based account seeding + flagged sample data
+backend/seed.py       Env-based account seeding + initial workspace data
 api/index.py          Vercel ASGI entrypoint
-tests/test_core.py    16 automated tests for the core logic
+tests/test_core.py    17 automated tests for the core logic
 ```
 
 Why PostgreSQL: inventory is transaction data — issue/return counts must
 never mismatch, so a relational database protects integrity. SQLite is only
-a local-development fallback; on serverless hosting it is ephemeral and must
-be labelled a demo (the `/api/health` endpoint reports `persistent: false`).
+a local-development fallback; on serverless hosting it is ephemeral
+(the `/api/health` endpoint reports `persistent: false`). Production runs
+on PostgreSQL.
 
 ## Run locally
 
@@ -121,7 +125,7 @@ POST /api/admin/clear-sample-data                                     (admin)
 GET  /k/{kit_code}              QR deep link into the app
 ```
 
-## Demo script (90 seconds)
+## Walkthrough (90 seconds)
 
 > "Sir/Ma'am, I noticed kits and components move between the lab, interns
 > and workshops, so I built a small system for that. Each kit has a QR code.

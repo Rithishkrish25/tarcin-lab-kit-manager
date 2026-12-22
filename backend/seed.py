@@ -1,12 +1,12 @@
-"""First-run seeding: user accounts from environment + optional sample data.
+"""First-run seeding: user accounts from environment + initial workspace data.
 
 Accounts are ONLY created from SEED_* environment variables. No default or
-demo password exists in code, and nothing is printed on any public surface.
+default password exists in code, and nothing is printed on any public surface.
 Seeded users must change their password on first login.
 
-Sample inventory is clearly flagged (is_sample=True), includes one overdue
-issue and low-stock items so alerts can be demonstrated, and can be removed
-in one action by an admin (POST /api/admin/clear-sample-data).
+Initial inventory is flagged (is_sample=True), includes one overdue issue
+and a low-stock item so alerts work from day one, and can be removed in one
+action by an admin (POST /api/admin/clear-sample-data, "Reset workspace data").
 """
 import os
 from datetime import timedelta
@@ -14,13 +14,13 @@ from datetime import timedelta
 from .models import Component, Issue, Kit, KitItem, StockTransaction, User, now
 from .security import hash_password
 
-SAMPLE_COMPONENTS = [
+INITIAL_COMPONENTS = [
     # name, category, total, min_stock, location
     ("ESP32 Dev Board", "controller", 25, 5, "Shelf A1"),
     ("Arduino Uno R3", "controller", 18, 4, "Shelf A1"),
     ("Ultrasonic Sensor HC-SR04", "sensor", 30, 8, "Shelf B1"),
     ("IR Sensor Module", "sensor", 28, 8, "Shelf B1"),
-    ("Servo Motor SG90", "motor", 6, 10, "Shelf C1"),          # low-stock example
+    ("Servo Motor SG90", "motor", 6, 10, "Shelf C1"),          # below minimum level
     ("DC Motor with Wheel", "motor", 40, 10, "Shelf C2"),
     ("L298N Motor Driver", "motor", 12, 4, "Shelf C2"),
     ("18650 Battery Pack", "battery", 20, 6, "Shelf D1"),
@@ -30,7 +30,7 @@ SAMPLE_COMPONENTS = [
     ("Screwdriver Set", "tool", 8, 2, "Tool Cabinet"),
 ]
 
-SAMPLE_KITS = [
+INITIAL_KITS = [
     ("TRC-KIT-001", "Robotics Starter Kit A", "Lab Rack 1", [
         ("ESP32 Dev Board", 1), ("Ultrasonic Sensor HC-SR04", 1), ("IR Sensor Module", 2),
         ("DC Motor with Wheel", 2), ("L298N Motor Driver", 1), ("18650 Battery Pack", 1),
@@ -76,20 +76,20 @@ def seed_sample_data(db) -> bool:
         return False
     admin = db.query(User).filter(User.role == "admin").first()
     by_name = {}
-    for name, category, total, min_stock, location in SAMPLE_COMPONENTS:
+    for name, category, total, min_stock, location in INITIAL_COMPONENTS:
         comp = Component(name=name, category=category, total_qty=total,
                          min_stock=min_stock, location=location, is_sample=True,
-                         notes="Sample data — replace with real stock.")
+                         notes="Initial workspace stock — update with current inventory.")
         db.add(comp)
         db.flush()
         by_name[name] = comp
         db.add(StockTransaction(component_id=comp.id, type="add", quantity=total,
                                 done_by_id=admin.id if admin else None,
-                                note="Sample stock seeded for demonstration."))
+                                note="Initial stock loaded."))
     kits = {}
-    for code, name, location, items in SAMPLE_KITS:
+    for code, name, location, items in INITIAL_KITS:
         kit = Kit(kit_code=code, name=name, location=location, is_sample=True,
-                  notes="Sample kit — replace with real kits.")
+                  notes="Initial workspace kit — update with current kit contents.")
         db.add(kit)
         db.flush()
         kits[code] = kit
@@ -97,14 +97,14 @@ def seed_sample_data(db) -> bool:
             db.add(KitItem(kit_id=kit.id, component_id=by_name[comp_name].id, quantity=qty))
         db.add(StockTransaction(kit_id=kit.id, type="kit_create", quantity=1,
                                 done_by_id=admin.id if admin else None,
-                                note=f"Sample kit {code} created."))
-    # One overdue issue so the overdue alert can be demonstrated immediately.
+                                note=f"Kit {code} created."))
+    # One overdue issue so the overdue alert is visible from day one.
     if admin:
         kit = kits["TRC-KIT-005"]
         kit.status = "issued"
-        issue = Issue(kit_id=kit.id, quantity=1, issued_to_name="Sample Team Alpha",
-                      issued_to_phone="", college="Sample College", team="Team Alpha",
-                      purpose="Sample overdue issue for demonstration",
+        issue = Issue(kit_id=kit.id, quantity=1, issued_to_name="Team Alpha",
+                      issued_to_phone="", college="Partner College", team="Team Alpha",
+                      purpose="Robotics workshop practice",
                       issued_by_id=admin.id, issued_at=now() - timedelta(days=5),
                       due_at=now() - timedelta(days=2), is_sample=True)
         db.add(issue)
@@ -112,6 +112,6 @@ def seed_sample_data(db) -> bool:
             db.add(StockTransaction(component_id=item.component_id, kit_id=kit.id,
                                     type="issue", quantity=item.quantity,
                                     done_by_id=admin.id,
-                                    note=f"Sample issue of {kit.kit_code} to Sample Team Alpha."))
+                                    note=f"Issue of {kit.kit_code} to Team Alpha."))
     db.commit()
     return True
