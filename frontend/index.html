@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tarcin Lab Kit Manager</title>
+<style>
+:root{--navy:#0f2a43;--navy2:#163a5c;--teal:#0e7c7b;--teal-d:#0a5f5e;--bg:#eef3f6;--card:#fff;--ink:#17242f;--muted:#63707c;--line:#d8e2ea;--red:#c0392b;--red-bg:#fdecea;--amber:#9a6a00;--amber-bg:#fff4d6;--green:#177245;--green-bg:#e6f4ec;--radius:12px;--shadow:0 2px 10px rgba(15,42,67,.08)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(14,124,123,.35);border-color:var(--teal)}
+label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:12px 0 5px}
+.btn{display:inline-flex;align-items:center;gap:7px;background:var(--teal);color:#fff;border:0;border-radius:9px;padding:10px 16px;font-weight:600;text-decoration:none}
+.btn:hover{background:var(--teal-d)}
+.btn.secondary{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.btn.secondary:hover{background:#f2f7fa}
+.btn.danger{background:var(--red)}
+.btn.small{padding:6px 11px;font-size:13px;border-radius:7px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700}
+.badge.green{background:var(--green-bg);color:var(--green)}
+.badge.red{background:var(--red-bg);color:var(--red)}
+.badge.amber{background:var(--amber-bg);color:var(--amber)}
+.badge.grey{background:#e8eef3;color:var(--muted)}
+.badge.navy{background:#e1ebf4;color:var(--navy)}
+/* auth */
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(150deg,var(--navy) 0%,var(--navy2) 55%,var(--teal-d) 130%)}
+.auth-card{background:#fff;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.3);width:100%;max-width:410px;padding:34px 32px}
+.auth-logo{width:52px;height:52px;border-radius:13px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;margin-bottom:14px}
+.auth-card h1{font-size:22px;color:var(--navy)}
+.auth-card .sub{color:var(--muted);margin:4px 0 8px;font-size:14px}
+.auth-card .btn{width:100%;justify-content:center;margin-top:18px;padding:12px}
+.form-error{background:var(--red-bg);color:var(--red);border-radius:9px;padding:10px 12px;margin-top:14px;font-size:14px;display:none}
+.auth-foot{margin-top:18px;font-size:12.5px;color:var(--muted);text-align:center}
+/* shell */
+.shell{display:flex;min-height:100vh}
+.sidebar{width:232px;background:var(--navy);color:#cfe0ee;display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:30}
+.sidebar .brand{padding:20px 18px 14px;border-bottom:1px solid rgba(255,255,255,.12)}
+.sidebar .brand .logo{width:40px;height:40px;border-radius:10px;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;margin-bottom:9px}
+.sidebar .brand h2{color:#fff;font-size:16.5px;line-height:1.25}
+.sidebar .brand p{font-size:12px;color:#93aec4}
+.nav{padding:12px 10px;flex:1;overflow-y:auto}
+.nav button{display:flex;width:100%;align-items:center;gap:10px;background:none;border:0;color:#cfe0ee;text-align:left;padding:10px 12px;border-radius:9px;font-weight:550;margin-bottom:2px}
+.nav button:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav button.active{background:var(--teal);color:#fff}
+.nav .count{margin-left:auto;background:var(--red);color:#fff;border-radius:99px;font-size:11px;font-weight:800;padding:1px 7px}
+.sidebar .who{padding:14px 18px;border-top:1px solid rgba(255,255,255,.12);font-size:13px}
+.sidebar .who b{color:#fff;display:block}
+.sidebar .who button{background:none;border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:7px;padding:5px 12px;margin-top:8px}
+.main{flex:1;margin-left:232px;padding:26px 30px 60px;max-width:1280px}
+.topbar{display:flex;align-items:center;gap:14px;margin-bottom:20px;flex-wrap:wrap}
+.topbar h1{font-size:24px;color:var(--navy)}
+.topbar .spacer{flex:1}
+.menu-btn{display:none;background:var(--navy);color:#fff;border:0;border-radius:9px;padding:9px 13px;font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:14px;margin-bottom:20px}
+.stat{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:17px 18px;border-top:4px solid var(--teal)}
+.stat.red{border-top-color:var(--red)}.stat.amber{border-top-color:#e0a800}.stat.navy{border-top-color:var(--navy)}
+.stat .num{font-size:29px;font-weight:800;color:var(--navy);line-height:1.1}
+.stat .lbl{color:var(--muted);font-size:13px;font-weight:600;margin-top:2px}
+.panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:18px}
+.panel h3{color:var(--navy);font-size:17px;margin-bottom:12px}
+.panel h3 .sub{color:var(--muted);font-size:13px;font-weight:500}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:8px 9px;border-bottom:2px solid var(--line);white-space:nowrap}
+td{padding:9px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.table-wrap{overflow-x:auto}
+.empty{color:var(--muted);padding:18px 6px;text-align:center}
+.alert-row{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:9px;margin-bottom:8px;font-size:14px}
+.alert-row.red{background:var(--red-bg)}.alert-row.amber{background:var(--amber-bg)}.alert-row.grey{background:#f0f4f7}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.toolbar input,.toolbar select{width:auto}
+.toolbar .grow{flex:1;min-width:170px}
+.sample-banner{background:var(--amber-bg);border:1px solid #ecd28a;color:#6d5200;border-radius:var(--radius);padding:13px 16px;margin-bottom:18px;font-size:14px}
+.kit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:15px}
+.kit-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:17px}
+.kit-card .code{font-weight:800;color:var(--navy);font-size:16px}
+.kit-card .name{color:var(--muted);font-size:13.5px;margin-bottom:9px}
+.kit-card ul{list-style:none;font-size:13.5px;color:var(--ink);margin:9px 0}
+.kit-card ul li{padding:2.5px 0;border-bottom:1px dashed #e6edf2}
+.kit-card .actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.modal-bg{position:fixed;inset:0;background:rgba(10,25,40,.55);display:none;align-items:flex-start;justify-content:center;z-index:60;padding:24px 14px;overflow-y:auto}
+.modal{background:#fff;border-radius:15px;width:100%;max-width:560px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal.wide{max-width:760px}
+.modal h3{color:var(--navy);font-size:19px;margin-bottom:4px}
+.modal .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px}
+.check-list{max-height:240px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.check-list .item{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px dashed #e6edf2}
+.check-list .item:last-child{border-bottom:0}
+.check-list input[type=checkbox]{width:auto}
+.check-list input[type=number]{width:74px;padding:6px 8px}
+.check-list .nm{flex:1;font-size:14px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(90px);background:var(--navy);color:#fff;padding:13px 20px;border-radius:11px;box-shadow:0 10px 34px rgba(0,0,0,.35);z-index:90;transition:transform .25s;max-width:92vw;text-align:center;font-weight:550}
+#toast.show{transform:translateX(-50%) translateY(0)}
+#toast.error{background:var(--red)}
+.qr-box{text-align:center;padding:10px}
+.qr-box img{width:210px;height:210px}
+.muted{color:var(--muted)} .small{font-size:13px}
+@media(max-width:860px){
+ .sidebar{transform:translateX(-100%);transition:transform .25s}
+ .sidebar.open{transform:none;box-shadow:0 0 60px rgba(0,0,0,.4)}
+ .main{margin-left:0;padding:18px 15px 50px}
+ .menu-btn{display:block}
+ .grid2,.row2,.row3{grid-template-columns:1fr}
+ .topbar h1{font-size:20px}
+}
+@media print{.sidebar,.topbar,.toolbar,.no-print{display:none!important}.main{margin:0;padding:0}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="modal-bg" id="modal-bg"><div class="modal" id="modal"></div></div>
+<div id="toast"></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let token=localStorage.getItem("labkit_token")||"";
+let me=null, currentView="dashboard", pendingKitCode="";
+const pathMatch=location.pathname.match(/^\/k\/(.+)$/);
+if(pathMatch) pendingKitCode=decodeURIComponent(pathMatch[1]).toUpperCase();
+
+function toast(msg,isError){const t=$("#toast");t.textContent=msg;t.className=isError?"show error":"show";clearTimeout(t._h);t._h=setTimeout(()=>t.className="",4200);}
+async function api(path,opts={}){
+  const headers={...(opts.headers||{})};
+  if(token)headers["Authorization"]="Bearer "+token;
+  if(opts.body&&!(opts.body instanceof FormData)){headers["Content-Type"]="application/json";opts.body=JSON.stringify(opts.body);}
+  const res=await fetch(path,{...opts,headers});
+  if(res.status===401&&me){logout(true);throw new Error("Session expired. Please log in again.");}
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(data.detail||("Request failed ("+res.status+")"));
+  return data;
+}
+async function download(path,filename){
+  try{
+    const res=await fetch(path,{headers:token?{"Authorization":"Bearer "+token}:{}});
+    if(!res.ok){const d=await res.json().catch(()=>({}));throw new Error(d.detail||"Download failed");}
+    const blob=await res.blob();const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);a.download=filename;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("Download started: "+filename);
+  }catch(e){toast(e.message,true);}
+}
+function fmtDate(iso){if(!iso)return"—";const d=new Date(iso);return d.toLocaleString("en-IN",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});}
+function statusBadge(s){const map={available:"green",issued:"navy",repair:"red",incomplete:"amber",active:"navy",overdue:"red",returned:"grey",good:"green",damaged:"red",missing:"amber"};return `<span class="badge ${map[s]||"grey"}">${esc(s)}</span>`;}
+function openModal(html,wide){const m=$("#modal");m.className="modal"+(wide?" wide":"");m.innerHTML=html;$("#modal-bg").style.display="flex";}
+function closeModal(){$("#modal-bg").style.display="none";$("#modal").innerHTML="";}
+$("#modal-bg").addEventListener("click",e=>{if(e.target.id==="modal-bg")closeModal();});
+
+/* ---------------- auth screens ---------------- */
+function renderLogin(error=""){
+  $("#app").innerHTML=`
+  <div class="auth-wrap"><div class="auth-card">
+    <div class="auth-logo">T</div>
+    <h1>Tarcin Lab Kit Manager</h1>
+    <p class="sub">Lab components, QR kits, workshop packing and stock alerts — in one place.</p>
+    <form id="login-form">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required placeholder="you@company.com">
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required placeholder="Enter your password">
+      <div class="form-error" id="login-error" style="${error?"display:block":""}">${esc(error)}</div>
+      <button class="btn" type="submit" id="login-btn">Log in</button>
+    </form>
+    <p class="auth-foot">Staff access only. Contact your lab in-charge if you need an account.</p>
+  </div></div>`;
+  $("#login-form").addEventListener("submit",async e=>{
+    e.preventDefault();const btn=$("#login-btn");btn.disabled=true;btn.textContent="Logging in…";
+    try{
+      const data=await api("/api/auth/login",{method:"POST",body:{email:$("#email").value.trim(),password:$("#password").value}});
+      token=data.token;localStorage.setItem("labkit_token",token);me=data.user;
+      afterLogin();
+    }catch(err){renderLogin(err.message);}
+  });
+}
+function renderChangePassword(forced){
+  $("#app").innerHTML=`
+  <div class="auth-wrap"><div class="auth-card">
+    <div class="auth-logo">T</div>
+    <h1>${forced?"Set your new password":"Change password"}</h1>
+    <p class="sub">${forced?"You logged in with a temporary password. Set your own password to continue.":"Enter your current password and choose a new one."}</p>
+    <form id="cp-form">
+      <label>Current password</label><input id="cp-current" type="password" autocomplete="current-password" required>
+      <label>New password</label><input id="cp-new" type="password" autocomplete="new-password" required placeholder="At least 8 characters, letters + numbers">
+      <label>Confirm new password</label><input id="cp-confirm" type="password" autocomplete="new-password" required>
+      <div class="form-error" id="cp-error"></div>
+      <button class="btn" type="submit">Save new password</button>
+    </form>
+    ${forced?`<p class="auth-foot">Signed in as ${esc(me.email)} · <a href="#" id="cp-logout">Log out</a></p>`:""}
+  </div></div>`;
+  const lo=$("#cp-logout");if(lo)lo.addEventListener("click",e=>{e.preventDefault();logout();});
+  $("#cp-form").addEventListener("submit",async e=>{
+    e.preventDefault();const err=$("#cp-error");
+    if($("#cp-new").value!==$("#cp-confirm").value){err.textContent="New passwords do not match.";err.style.display="block";return;}
+    try{
+      const data=await api("/api/auth/change-password",{method:"POST",body:{current_password:$("#cp-current").value,new_password:$("#cp-new").value}});
+      token=data.token;localStorage.setItem("labkit_token",token);me=data.user;
+      toast("Password changed successfully.");afterLogin();
+    }catch(ex){err.textContent=ex.message;err.style.display="block";}
+  });
+}
+function logout(silent){
+  token="";me=null;localStorage.removeItem("labkit_token");
+  if(!silent)toast("Logged out.");
+  renderLogin();
+}
+function afterLogin(){
+  if(me.must_change_password){renderChangePassword(true);return;}
+  renderShell();
+  if(pendingKitCode){const code=pendingKitCode;pendingKitCode="";history.replaceState(null,"","/");openKitAction(code);}
+  else showView("dashboard");
+}
+
+/* ---------------- app shell ---------------- */
+const NAV=[
+ ["dashboard","▦","Dashboard"],["components","⬢","Components"],["kits","▣","Kits & QR"],
+ ["issues","⇄","Issue / Return"],["workshops","▤","Workshops"],["reports","⬇","Reports"],
+ ["audit","☰","Audit Log"],["users","◉","Users"],["settings","⚙","Settings"]
+];
+function canEdit(){return me.role==="admin"||me.role==="staff";}
+function renderShell(){
+  const navItems=NAV.filter(([v])=>v!=="users"||me.role==="admin")
+                    .filter(([v])=>v!=="audit"||canEdit());
+  $("#app").innerHTML=`
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><div class="logo">T</div><h2>Tarcin Lab Kit Manager</h2><p>Robotics lab inventory</p></div>
+      <nav class="nav">${navItems.map(([v,icon,label])=>`<button data-view="${v}" class="${v===currentView?"active":""}"><span>${icon}</span>${label}<span class="count" id="nav-count-${v}" style="display:none"></span></button>`).join("")}</nav>
+      <div class="who"><b>${esc(me.name)}</b>${esc(me.email)} · ${esc(me.role)}<br><button id="logout-btn">Log out</button></div>
+    </aside>
+    <main class="main">
+      <div class="topbar"><button class="menu-btn" id="menu-btn">☰ Menu</button><h1 id="page-title">Dashboard</h1><div class="spacer"></div><div id="top-actions"></div></div>
+      <div id="view"><div class="panel"><div class="empty">Loading…</div></div></div>
+    </main>
+  </div>`;
+  document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>{$("#sidebar").classList.remove("open");showView(b.dataset.view);}));
+  $("#menu-btn").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
+  $("#logout-btn").addEventListener("click",()=>logout());
+}
+function setTitle(t,actionsHtml=""){$("#page-title").textContent=t;$("#top-actions").innerHTML=actionsHtml;}
+function showView(view){
+  currentView=view;
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
+  const views={dashboard:viewDashboard,components:viewComponents,kits:viewKits,issues:viewIssues,
+               workshops:viewWorkshops,reports:viewReports,audit:viewAudit,users:viewUsers,settings:viewSettings};
+  (views[view]||viewDashboard)().catch(e=>{toast(e.message,true);});
+}
+function sampleBanner(show){
+  if(!show)return"";
+  return `<div class="sample-banner"><b>Sample data is loaded</b> so you can try every feature (including one overdue kit and low-stock alerts). ${me.role==="admin"?`When you are ready, remove it from <b>Settings → Clear sample data</b> and import your real stock.`:`Ask an admin to clear it before entering real stock.`}</div>`;
+}
+
+/* ---------------- dashboard ---------------- */
+async function viewDashboard(){
+  setTitle("Dashboard");
+  const d=await api("/api/dashboard");const t=d.totals;
+  const overdueCount=t.overdue;
+  const navCount=$("#nav-count-issues");
+  if(navCount){navCount.style.display=overdueCount?"":"none";navCount.textContent=overdueCount;}
+  $("#view").innerHTML=`
+  ${sampleBanner(d.sample_data_present)}
+  <div class="cards">
+    <div class="stat"><div class="num">${t.kits_available}/${t.kits_total}</div><div class="lbl">Kits available</div></div>
+    <div class="stat navy"><div class="num">${t.available_units}</div><div class="lbl">Component units available</div></div>
+    <div class="stat navy"><div class="num">${t.issued_units}</div><div class="lbl">Units currently issued</div></div>
+    <div class="stat ${t.overdue?"red":""}"><div class="num">${t.overdue}</div><div class="lbl">Overdue issues</div></div>
+    <div class="stat ${t.low_stock?"amber":""}"><div class="num">${t.low_stock}</div><div class="lbl">Low-stock components</div></div>
+    <div class="stat ${t.kits_repair+t.kits_incomplete?"red":""}"><div class="num">${t.kits_repair+t.kits_incomplete}</div><div class="lbl">Kits in repair / incomplete</div></div>
+  </div>
+  <div class="grid2">
+    <div class="panel"><h3>Alerts</h3>
+      ${d.alerts.overdue.length?d.alerts.overdue.map(i=>`<div class="alert-row red"><span>⚠</span><div><b>${esc(i.kit_code||i.component_name)}</b> issued to <b>${esc(i.issued_to_name)}</b>${i.college?` (${esc(i.college)})`:""} was due ${fmtDate(i.due_at)}.</div></div>`).join(""):`<div class="alert-row grey"><span>✓</span><div>No overdue issues.</div></div>`}
+      ${d.alerts.low_stock.map(c=>`<div class="alert-row amber"><span>●</span><div><b>${esc(c.name)}</b> — only ${c.available_qty} available (minimum ${c.min_stock}) at ${esc(c.location||"—")}.</div></div>`).join("")}
+      ${d.alerts.kits_needing_attention.map(k=>`<div class="alert-row red"><span>⚠</span><div>Kit <b>${esc(k.kit_code)}</b> (${esc(k.name)}) is ${esc(k.status)}.</div></div>`).join("")}
+    </div>
+    <div class="panel"><h3>Recent activity</h3>
+      ${d.recent_activity.length?d.recent_activity.map(a=>`<div class="alert-row grey"><span>•</span><div>${esc(a.note)}<div class="muted small">${fmtDate(a.created_at)} · by ${esc(a.done_by)}</div></div></div>`).join(""):`<div class="empty">No activity yet.</div>`}
+    </div>
+  </div>
+  <div class="panel"><h3>Quick actions</h3>
+    <div class="toolbar" style="margin:0">
+      <button class="btn" onclick="showView('issues')">Issue / return a kit</button>
+      <button class="btn secondary" onclick="showView('workshops')">Plan a workshop</button>
+      <button class="btn secondary" onclick="showView('kits')">Print QR labels</button>
+      <button class="btn secondary" onclick="download('/api/reports/stock.xlsx','stock-report.xlsx')">Download stock report</button>
+    </div>
+  </div>`;
+}
+
+/* ---------------- components ---------------- */
+let compCache=[];
+async function viewComponents(){
+  setTitle("Components",canEdit()?`<button class="btn secondary" id="tpl-btn">Excel template</button> <button class="btn secondary" id="import-btn">Import Excel</button> <button class="btn" id="add-comp-btn">+ Add component</button>`:"");
+  const data=await api("/api/components");compCache=data.components;
+  $("#view").innerHTML=`
+  <div class="toolbar">
+    <input class="grow" id="comp-search" placeholder="Search components…">
+    <select id="comp-cat"><option value="">All categories</option>${data.categories.map(c=>`<option>${c}</option>`).join("")}</select>
+  </div>
+  <div class="panel"><div class="table-wrap"><table>
+    <thead><tr><th>Component</th><th>Category</th><th>Location</th><th>Total</th><th>Issued</th><th>Repair</th><th>Missing</th><th>Available</th><th>Status</th>${canEdit()?"<th></th>":""}</tr></thead>
+    <tbody id="comp-rows"></tbody></table></div></div>`;
+  const draw=()=>{
+    const q=$("#comp-search").value.toLowerCase(),cat=$("#comp-cat").value;
+    const rows=compCache.filter(c=>(!q||c.name.toLowerCase().includes(q))&&(!cat||c.category===cat));
+    $("#comp-rows").innerHTML=rows.length?rows.map(c=>`<tr>
+      <td><b>${esc(c.name)}</b>${c.is_sample?' <span class="badge amber">sample</span>':""}</td>
+      <td>${esc(c.category)}</td><td>${esc(c.location||"—")}</td><td>${c.total_qty}</td>
+      <td>${c.issued_qty}</td><td>${c.repair_qty}</td><td>${c.missing_qty}</td>
+      <td><b>${c.available_qty}</b></td>
+      <td>${c.low_stock?'<span class="badge amber">Low stock</span>':'<span class="badge green">OK</span>'}</td>
+      ${canEdit()?`<td style="white-space:nowrap"><button class="btn small secondary" onclick="editComponent('${c.id}')">Edit</button>
+      ${me.role==="admin"?`<button class="btn small secondary" onclick="deleteComponent('${c.id}')">Retire</button>`:""}</td>`:""}
+    </tr>`).join(""):`<tr><td colspan="10"><div class="empty">No components match.</div></td></tr>`;
+  };
+  draw();
+  $("#comp-search").addEventListener("input",draw);
+  $("#comp-cat").addEventListener("change",draw);
+  if(canEdit()){
+    $("#add-comp-btn").addEventListener("click",()=>componentForm());
+    $("#tpl-btn").addEventListener("click",()=>download("/api/components/import-template.xlsx","component-import-template.xlsx"));
+    $("#import-btn").addEventListener("click",importForm);
+  }
+}
+function componentForm(comp=null){
+  const cats=["controller","sensor","motor","battery","tool","cable","display","other"];
+  openModal(`<h3>${comp?"Edit component":"Add component"}</h3>
+  <form id="comp-form">
+    <label>Name</label><input id="cf-name" required value="${esc(comp?.name||"")}" placeholder="e.g. ESP32 Dev Board">
+    <div class="row2"><div><label>Category</label><select id="cf-cat">${cats.map(c=>`<option ${comp?.category===c?"selected":""}>${c}</option>`).join("")}</select></div>
+    <div><label>Location / shelf</label><input id="cf-loc" value="${esc(comp?.location||"")}" placeholder="Shelf A1"></div></div>
+    <div class="row2"><div><label>Total quantity</label><input id="cf-total" type="number" min="0" required value="${comp?.total_qty??""}"></div>
+    <div><label>Minimum stock (low-stock alert)</label><input id="cf-min" type="number" min="0" value="${comp?.min_stock??0}"></div></div>
+    <label>Notes</label><textarea id="cf-notes" rows="2">${esc(comp?.notes||"")}</textarea>
+    <div class="actions"><button type="button" class="btn secondary" onclick="closeModal()">Cancel</button>
+    <button class="btn" type="submit">${comp?"Save changes":"Add component"}</button></div>
+  </form>`);
+  $("#comp-form").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const body={name:$("#cf-name").value,category:$("#cf-cat").value,location:$("#cf-loc").value,
+      total_qty:+$("#cf-total").value,min_stock:+$("#cf-min").value,notes:$("#cf-notes").value};
+    try{
+      if(comp)await api("/api/components/"+comp.id,{method:"PUT",body});
+      else await api("/api/components",{method:"POST",body});
+      closeModal();toast(comp?"Component updated.":"Component added.");viewComponents();
+    }catch(ex){toast(ex.message,true);}
+  });
+}
+function editComponent(id){componentForm(compCache.find(c=>c.id===id));}
+async function deleteComponent(id){
+  const c=compCache.find(x=>x.id===id);
+  if(!confirm(`Retire "${c.name}"? It will disappear from stock lists, but its full history stays in the audit log.`))return;
+  try{const r=await api("/api/components/"+id,{method:"DELETE"});toast(r.message);viewComponents();}
+  catch(e){toast(e.message,true);}
+}
+function importForm(){
+  openModal(`<h3>Import components from Excel</h3>
+  <p class="muted small">Columns needed: <b>name</b>, <b>total_qty</b>. Optional: category, min_stock, location.
+  Existing components (same name) are updated; new ones are added. Bad rows are reported, not silently skipped.</p>
+  <form id="import-form">
+    <label>Excel file (.xlsx)</label><input id="import-file" type="file" accept=".xlsx" required>
+    <div id="import-result"></div>
+    <div class="actions"><button type="button" class="btn secondary" onclick="closeModal()">Close</button>
+    <button class="btn" type="submit">Import</button></div>
+  </form>`);
+  $("#import-form").addEventListener("submit",async e=>{
+    e.preventDefault();const fd=new FormData();fd.append("file",$("#import-file").files[0]);
+    try{
+      const r=await api("/api/components/import",{method:"POST",body:fd});
+      $("#import-result").innerHTML=`<div class="alert-row ${r.errors.length?"amber":"grey"}" style="margin-top:14px"><div>
+        <b>${esc(r.message)}</b>
+        ${r.errors.length?`<ul style="margin:6px 0 0 16px">${r.errors.map(x=>`<li>Row ${x.row}: ${esc(x.error)}</li>`).join("")}</ul>`:""}
+      </div></div>`;
+      toast(r.message);
+    }catch(ex){toast(ex.message,true);}
+  });
+}
+
+/* ---------------- kits ---------------- */
+let kitCache=[];
+async function viewKits(){
+  setTitle("Kits & QR labels",`<button class="btn secondary" id="labels-btn">⬇ Print all QR labels (PDF)</button> ${canEdit()?`<button class="btn" id="add-kit-btn">+ Create kit</button>`:""}`);
+  const data=await api("/api/kits");kitCache=data.kits;
+  $("#view").innerHTML=data.kits.length?`<div class="kit-grid">${data.kits.map(k=>`
+    <div class="kit-card">
+      <div style="display:flex;justify-content:space-between;align-items:start;gap:8px">
+        <div><div class="code">${esc(k.kit_code)}</div><div class="name">${esc(k.name)}${k.is_sample?' <span class="badge amber">sample</span>':""}</div></div>
+        ${statusBadge(k.status)}${k.overdue?' <span class="badge red">overdue</span>':""}
+      </div>
+      <div class="muted small">${esc(k.location||"")}${k.issued_to?` · Issued to <b>${esc(k.issued_to)}</b>, due ${fmtDate(k.due_at)}`:""}</div>
+      <ul>${k.items.map(i=>`<li>${i.quantity} × ${esc(i.component_name)}</li>`).join("")}</ul>
+      <div class="actions">
+        ${k.status==="available"?`<button class="btn small" onclick="issueForm('${esc(k.kit_code)}')">Issue</button>`:""}
+        ${k.status==="issued"?`<button class="btn small" onclick="returnForm('${k.active_issue_id}','${esc(k.kit_code)}')">Return</button>`:""}
+        ${k.status==="repair"&&canEdit()?`<button class="btn small" onclick="kitAction('${k.id}','repair-complete')">Mark repaired</button>`:""}
+        ${k.status==="incomplete"&&canEdit()?`<button class="btn small" onclick="kitAction('${k.id}','resolve-incomplete')">Items replaced</button>`:""}
+        <button class="btn small secondary" onclick="showQr('${k.id}','${esc(k.kit_code)}')">QR code</button>
+        ${me.role==="admin"&&k.status!=="issued"?`<button class="btn small secondary" onclick="retireKit('${k.id}','${esc(k.kit_code)}')">Retire</button>`:""}
+      </div>
+    </div>`).join("")}</div>`
+  :`<div class="panel"><div class="empty">No kits yet. ${canEdit()?"Create your first kit.":""}</div></div>`;
+  $("#labels-btn").addEventListener("click",()=>download("/api/kits/labels.pdf","kit-qr-labels.pdf"));
+  const add=$("#add-kit-btn");if(add)add.addEventListener("click",kitForm);
+}
+async function kitForm(){
+  const data=await api("/api/components");compCache=data.components;
+  openModal(`<h3>Create kit</h3>
+  <form id="kit-form">
+    <div class="row2"><div><label>Kit name</label><input id="kf-name" required placeholder="Robotics Starter Kit"></div>
+    <div><label>Kit code (leave blank for auto)</label><input id="kf-code" placeholder="TRC-KIT-006"></div></div>
+    <label>Location</label><input id="kf-loc" placeholder="Lab Rack 1">
+    <label>Components in this kit</label>
+    <div class="check-list">${compCache.map(c=>`<div class="item">
+      <input type="checkbox" class="kf-check" value="${c.id}">
+      <span class="nm">${esc(c.name)} <span class="muted small">(${c.available_qty} available)</span></span>
+      <input type="number" class="kf-qty" data-id="${c.id}" min="1" value="1">
+    </div>`).join("")}</div>
+    <div class="actions"><button type="button" class="btn secondary" onclick="closeModal()">Cancel</button>
+    <button class="btn" type="submit">Create kit</button></div>
+  </form>`,true);
+  $("#kit-form").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const items=[...document.querySelectorAll(".kf-check:checked")].map(cb=>({
+      component_id:cb.value,quantity:+document.querySelector(`.kf-qty[data-id="${cb.value}"]`).value||1}));
+    if(!items.length){toast("Select at least one component.",true);return;}
+    try{
+      const r=await api("/api/kits",{method:"POST",body:{name:$("#kf-name").value,kit_code:$("#kf-code").value,location:$("#kf-loc").value,items}});
+      closeModal();toast(`Kit ${r.kit.kit_code} created.`);viewKits();
+    }catch(ex){toast(ex.message,true);}
+  });
+}
+async function showQr(kitId,code){
+  openModal(`<h3>${esc(code)} — QR label</h3>
+  <div class="qr-box"><img id="qr-img" alt="QR code for ${esc(code)}">
+  <p class="muted small">Print and stick this on the kit box. Scanning it opens the issue / return screen for this kit.</p></div>
+  <div class="actions"><button class="btn secondary" onclick="closeModal()">Close</button>
+  <button class="btn" onclick="download('/api/kits/labels.pdf','kit-qr-labels.pdf')">Download all labels (PDF)</button></div>`);
+  try{
+    const res=await fetch(`/api/kits/${kitId}/qr.png`,{headers:{Authorization:"Bearer "+token}});
+    const blob=await res.blob();$("#qr-img").src=URL.createObjectURL(blob);
+  }catch(e){toast(e.message,true);}
+}
+async function kitAction(id,action){
+  try{await api(`/api/kits/${id}/${action}`,{method:"POST"});toast("Kit updated.");viewKits();}
+  catch(e){toast(e.message,true);}
+}
+async function retireKit(id,code){
+  if(!confirm(`Retire kit ${code}? Its history stays in the audit log.`))return;
+  try{const r=await api("/api/kits/"+id,{method:"DELETE"});toast(r.message);viewKits();}
+  catch(e){toast(e.message,true);}
+}
+async function openKitAction(code){
+  showView("issues");
+  try{
+    const data=await api("/api/kits/by-code/"+encodeURIComponent(code));
+    const k=data.kit;
+    if(k.status==="issued")returnForm(k.active_issue_id,k.kit_code);
+    else if(k.status==="available")issueForm(k.kit_code);
+    else toast(`Kit ${k.kit_code} is ${k.status} and cannot be issued right now.`,true);
+  }catch(e){toast(e.message,true);}
+}
+
+/* ---------------- issue / return ---------------- */
+async function viewIssues(){
+  setTitle("Issue / Return",`<button class="btn" id="issue-btn">+ New issue</button>`);
+  $("#view").innerHTML=`
+  <div class="panel"><h3>Scan or search a kit</h3>
+    <form id="kit-search" class="toolbar" style="margin:0">
+      <input class="grow" id="kit-code-input" placeholder="Kit code, e.g. TRC-KIT-001 (or scan the QR label with your phone camera)">
+      <button class="btn" type="submit">Open kit</button>
+    </form>
+  </div>
+  <div class="toolbar">
+    <select id="issue-filter"><option value="active">Currently issued</option><option value="overdue">Overdue only</option><option value="returned">Returned</option><option value="all">All history</option></select>
+  </div>
+  <div class="panel"><div class="table-wrap"><table>
+    <thead><tr><th>Item</th><th>Issued to</th><th>College / Team</th><th>Issued</th><th>Due</th><th>Status</th><th></th></tr></thead>
+    <tbody id="issue-rows"><tr><td colspan="7"><div class="empty">Loading…</div></td></tr></tbody>
+  </table></div></div>`;
+  $("#issue-btn").addEventListener("click",()=>issueForm(""));
+  $("#kit-search").addEventListener("submit",e=>{e.preventDefault();const code=$("#kit-code-input").value.trim().toUpperCase();if(code)openKitAction(code);});
+  const draw=async()=>{
+    const data=await api("/api/issues?status="+$("#issue-filter").value);
+    $("#issue-rows").innerHTML=data.issues.length?data.issues.map(i=>`<tr>
+      <td><b>${esc(i.kit_code||i.component_name)}</b>${i.kit_name?`<div class="muted small">${esc(i.kit_name)}</div>`:`<div class="muted small">Qty ${i.quantity}</div>`}${i.is_sample?' <span class="badge amber">sample</span>':""}</td>
+      <td>${esc(i.issued_to_name)}${i.issued_to_phone?`<div class="muted small">${esc(i.issued_to_phone)}</div>`:""}</td>
+      <td>${esc(i.college||"—")}${i.team?`<div class="muted small">${esc(i.team)}</div>`:""}</td>
+      <td>${fmtDate(i.issued_at)}<div class="muted small">by ${esc(i.issued_by)}</div></td>
+      <td>${fmtDate(i.due_at)}</td>
+      <td>${statusBadge(i.status)}${i.return_condition?` ${statusBadge(i.return_condition)}`:""}</td>
+      <td>${!i.returned_at?`<button class="btn small" onclick="returnForm('${i.id}','${esc(i.kit_code||i.component_name)}')">Return</button>`:""}</td>
+    </tr>`).join(""):`<tr><td colspan="7"><div class="empty">No records.</div></td></tr>`;
+  };
+  $("#issue-filter").addEventListener("change",draw);
+  await draw();
+}
+async function issueForm(kitCode){
+  const [kitsData,compData]=await Promise.all([api("/api/kits"),api("/api/components")]);
+  kitCache=kitsData.kits;compCache=compData.components;
+  const tomorrow=new Date(Date.now()+86400000);tomorrow.setHours(17,0,0,0);
+  const dueLocal=new Date(tomorrow.getTime()-tomorrow.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  openModal(`<h3>Issue ${kitCode?esc(kitCode):"kit / component"}</h3>
+  <form id="issue-form">
+    <label>What is being issued?</label>
+    <select id="if-what">
+      <optgroup label="Kits (available)">${kitCache.filter(k=>k.status==="available").map(k=>`<option value="kit:${esc(k.kit_code)}" ${k.kit_code===kitCode?"selected":""}>${esc(k.kit_code)} — ${esc(k.name)}</option>`).join("")}</optgroup>
+      <optgroup label="Single components">${compCache.filter(c=>c.available_qty>0).map(c=>`<option value="comp:${c.id}">${esc(c.name)} (${c.available_qty} available)</option>`).join("")}</optgroup>
+    </select>
+    <div id="if-qty-wrap" style="display:none"><label>Quantity</label><input id="if-qty" type="number" min="1" value="1"></div>
+    <div class="row2"><div><label>Issued to (name) *</label><input id="if-name" required placeholder="Student / team lead name"></div>
+    <div><label>Phone</label><input id="if-phone" placeholder="Mobile number"></div></div>
+    <div class="row2"><div><label>College / organisation</label><input id="if-college"></div>
+    <div><label>Team</label><input id="if-team"></div></div>
+    <label>Purpose</label><input id="if-purpose" placeholder="e.g. Robotics workshop practice">
+    <label>Return due date & time *</label><input id="if-due" type="datetime-local" required value="${dueLocal}">
+    <div class="actions"><button type="button" class="btn secondary" onclick="closeModal()">Cancel</button>
+    <button class="btn" type="submit">Issue now</button></div>
+  </form>`);
+  const what=$("#if-what");
+  const syncQty=()=>{$("#if-qty-wrap").style.display=what.value.startsWith("comp:")?"":"none";};
+  what.addEventListener("change",syncQty);syncQty();
+  $("#issue-form").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const [kind,value]=what.value.split(/:(.+)/).filter(Boolean);
+    const body={issued_to_name:$("#if-name").value,issued_to_phone:$("#if-phone").value,
+      college:$("#if-college").value,team:$("#if-team").value,purpose:$("#if-purpose").value,
+      due_at:new Date($("#if-due").value).toISOString()};
+    if(kind==="kit")body.kit_code=value;else{body.component_id=value;body.quantity=+$("#if-qty").value||1;}
+    try{
+      const r=await api("/api/issues",{method:"POST",body});
+      closeModal();toast(r.message);showView(currentView==="kits"?"kits":"issues");
+    }catch(ex){toast(ex.message,true);}
+  });
+}
+function returnForm(issueId,label){
+  openModal(`<h3>Return ${esc(label)}</h3>
+  <form id="return-form">
+    <label>Condition on return</label>
+    <select id="rf-condition">
+      <option value="good">Good — everything working, back to stock</option>
+      <option value="damaged">Damaged — send to repair</option>
+      <option value="missing">Missing items — record shortage</option>
+    </select>
+    <label>Notes</label><textarea id="rf-notes" rows="2" placeholder="Anything to record about this return"></textarea>
+    <div class="actions"><button type="button" class="btn secondary" onclick="closeModal()">Cancel</button>
+    <button class="btn" type="submit">Confirm return</button></div>
+  </form>`);
+  $("#return-form").addEventListener("submit",async e=>{
+    e.preventDefault();
+    try{
+      const r=await api(`/api/issues/${issueId}/return`,{method:"POST",body:{condition:$("#rf-condition").value,notes:$("#rf-notes").value}});
+      closeModal();toast(r.message);showView(currentView);
+    }catch(ex){toast(ex.message,true);}
+  });
+}
+
+/* ---------------- workshops ---------------- */
+async function viewWorkshops(){
+  setTitle("Workshops",canEdit()?`<button class="btn" id="add-ws-btn">+ Plan workshop</button>`:"");
+  const data=await api("/api/workshops");
+  $("#view").innerHTML=data.workshops.length?data.workshops.map(w=>`
+  <div class="panel">
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:start">
+      <div><h3 style="margin:0">${esc(w.college)} — ${esc(w.topic)}</h3>
+      <div class="muted small">${esc(w.workshop_date)} · ${w.students} students · ${w.teams} teams of ${w.team_size} · spare ${w.spare_percent}%</div></div>
+      ${w.ready?'<span class="badge green">Stock ready</span>':'<span class="badge red">Shortage — see below</span>'}
+    </div>
+    ${w.shortages.length?`<div style="margin-top:12px">${w.shortages.map(s=>`<div class="alert-row red"><span>⚠</span><div><b>${esc(s.component_name)}</b>: need ${s.total_needed}, only ${s.available_qty} available — <b>short by ${s.shortage}</b>.</div></div>`).join("")}</div>`:""}
+    <div class="table-wrap" style="margin-top:10px"><table>
+      <thead><tr><th>Component</th><th>Location</th><th>Per team</th><th>Required</th><th>Spare</th><th>Total needed</th><th>Available</th><th>Packed</th></tr></thead>
+      <tbody>${w.items.map(i=>`<tr><td><b>${esc(i.component_name)}</b></td><td>${esc(i.location||"—")}</td><td>${i.per_team_qty}</td><td>${i.required_qty}</td><td>${i.spare_qty}</td><td><b>${i.total_needed}</b></td><td>${i.available_qty}${i.shortage?` <span class="badge red">-${i.shortage}</span>`:""}</td>
+      <td><input type="number" min="0" value="${i.packed_qty}" style="width:76px;padding:6px 8px" onchange="savePacked('${w.id}','${i.item_id}',this.value)"></td></tr>`).join("")}</tbody>
+    </table></div>
+    <div class="toolbar" style="margin:14px 0 0">
+      <button class="btn small secondary" onclick="download('/api/workshops/${w.id}/packing.pdf','packing-checklist.pdf')">⬇ Packing checklist (PDF)</button>
+      <button class="btn small secondary" onclick="download('/api/workshops/${w.id}/packing.xlsx','packing-checklist.xlsx')">⬇ Packing list (Excel)</button>
+    </div>
+  </div>`).join("")
+  :`<div class="panel"><div class="empty">No workshops planned yet.${canEdit()?" Plan one to generate a packing list with shortage checks.":""}</div></div>`;
+  const add=$("#add-ws-btn");if(add)add.addEventListener("click",workshopForm);
+}
+async function savePacked(workshopId,itemId,value){
+  try{await api(`/api/workshops/${workshopId}/packed`,{method:"PUT",body:{items:[{item_id:itemId,packed_qty:+value||0}]}});toast("Packed quantity saved.");}
+  catch(e){toast(e.message,true);}
+}
+async function workshopForm(){
+  const data=await api("/api/components");compCache=data.components;
+  const today=new Date().toISOString().slice(0,10);
+  openModal(`<h3>Plan workshop</h3>
+  <form id="ws-form">
+    <div class="row2"><div><label>College / organisation *</label><input id="wf-college" required></div>
+    <div><label>Topic *</label><input id="wf-topic" required placeholder="Robotics / IoT workshop"></div></div>
+    <div class="row3"><div><label>Date</label><input id="wf-date" type="date" required value="${today}"></div>
+    <div><label>Students</label><input id="wf-students" type="number" min="1" required value="30"></div>
+    <div><label>Team size</label><input id="wf-team" type="number" min="1" required value="3"></div></div>
+    <label>Spare percentage</label><input id="wf-spare" type="number" min="0" max="100" value="10">
+    <label>Per-team components (tick and set quantity per team)</label>
+    <div class="check-list">${compCache.map(c=>`<div class="item">
+      <input type="checkbox" class="wf-check" value="${c.id}">
+      <span class="nm">${esc(c.name)} <span class="muted small">(${c.available_qty} available)</span></span>
+      <input type="number" class="wf-qty" data-id="${c.id}" min="1" value="1">
+    </div>`).join("")}</div>
+    <p class="muted small" style="margin-top:10px">The system calculates teams, required quantity plus spares, and warns about shortages before the workshop day.</p>
+    <div class="actions"><button type="button" class="btn secondary" onclick="closeModal()">Cancel</button>
+    <button class="btn" type="submit">Create packing list</button></div>
+  </form>`,true);
+  $("#ws-form").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const items=[...document.querySelectorAll(".wf-check:checked")].map(cb=>({
+      component_id:cb.value,per_team_qty:+document.querySelector(`.wf-qty[data-id="${cb.value}"]`).value||1}));
+    if(!items.length){toast("Select at least one per-team component.",true);return;}
+    try{
+      const r=await api("/api/workshops",{method:"POST",body:{
+        college:$("#wf-college").value,topic:$("#wf-topic").value,workshop_date:$("#wf-date").value,
+        students:+$("#wf-students").value,team_size:+$("#wf-team").value,
+        spare_percent:+$("#wf-spare").value,items}});
+      closeModal();
+      toast(r.workshop.ready?"Workshop planned — stock is ready.":"Workshop planned — shortage found, check the list.",!r.workshop.ready);
+      viewWorkshops();
+    }catch(ex){toast(ex.message,true);}
+  });
+}
+
+/* ---------------- reports / audit / users / settings ---------------- */
+async function viewReports(){
+  setTitle("Reports");
+  const reports=[
+    ["stock","Stock report","Every component: total, issued, repair, missing, available and low-stock status."],
+    ["issues","Issue & return history","Who took what, when it is due, when it came back and in what condition."],
+    ["damage","Damage & repair report","Damaged, missing and repaired items with dates and who recorded them."]
+  ];
+  $("#view").innerHTML=`<div class="grid2">${reports.map(([kind,title,desc])=>`
+    <div class="panel"><h3>${title}</h3><p class="muted" style="margin-bottom:14px">${desc}</p>
+      <div class="toolbar" style="margin:0">
+        <button class="btn small" onclick="download('/api/reports/${kind}.xlsx','${kind}-report.xlsx')">⬇ Excel</button>
+        <button class="btn small secondary" onclick="download('/api/reports/${kind}.pdf','${kind}-report.pdf')">⬇ PDF</button>
+      </div></div>`).join("")}
+    <div class="panel"><h3>Kit QR labels</h3><p class="muted" style="margin-bottom:14px">Printable QR labels for every kit box. Scan a label to issue or return that kit.</p>
+      <button class="btn small" onclick="download('/api/kits/labels.pdf','kit-qr-labels.pdf')">⬇ Labels (PDF)</button></div>
+  </div>`;
+}
+async function viewAudit(){
+  setTitle("Audit Log");
+  const data=await api("/api/audit?limit=200");
+  $("#view").innerHTML=`<div class="panel"><h3>Stock transactions <span class="sub">— append-only, every change with who and when</span></h3>
+  <div class="table-wrap"><table><thead><tr><th>When</th><th>Type</th><th>Component / Kit</th><th>Qty</th><th>By</th><th>Note</th></tr></thead>
+  <tbody>${data.transactions.length?data.transactions.map(t=>`<tr><td style="white-space:nowrap">${fmtDate(t.created_at)}</td><td>${statusBadge(t.type)}</td><td>${esc(t.component_name||t.kit_code||"—")}</td><td>${t.quantity}</td><td>${esc(t.done_by)}</td><td>${esc(t.note)}</td></tr>`).join(""):`<tr><td colspan="6"><div class="empty">No transactions yet.</div></td></tr>`}</tbody></table></div></div>`;
+}
+function tempPassword(){
+  const chars="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+  let p="";const arr=new Uint32Array(12);crypto.getRandomValues(arr);
+  arr.forEach(n=>p+=chars[n%chars.length]);return p+"7";
+}
+async function viewUsers(){
+  setTitle("Users",`<button class="btn" id="add-user-btn">+ Add user</button>`);
+  const data=await api("/api/users");
+  $("#view").innerHTML=`<div class="panel"><div class="table-wrap"><table>
+    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead>
+    <tbody>${data.users.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td>${statusBadge(u.role)}</td>
+      <td>${u.must_change_password?'<span class="badge amber">Must change password</span>':'<span class="badge green">Active</span>'}</td>
+      <td><button class="btn small secondary" onclick="resetUser('${u.id}','${esc(u.email)}')">Reset password</button></td></tr>`).join("")}</tbody>
+  </table></div></div>`;
+  $("#add-user-btn").addEventListener("click",()=>{
+    const tp=tempPassword();
+    openModal(`<h3>Add user</h3><form id="user-form">
+      <label>Name</label><input id="uf-name" required>
+      <label>Email</label><input id="uf-email" type="email" required>
+      <label>Role</label><select id="uf-role"><option>intern</option><option>staff</option><option>admin</option></select>
+      <label>Temporary password (share it privately; they must change it on first login)</label>
+      <input id="uf-pass" value="${tp}" readonly>
+      <div class="actions"><button type="button" class="btn secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn" type="submit">Create user</button></div></form>`);
+    $("#user-form").addEventListener("submit",async e=>{
+      e.preventDefault();
+      try{const r=await api("/api/users",{method:"POST",body:{name:$("#uf-name").value,email:$("#uf-email").value,role:$("#uf-role").value,temporary_password:$("#uf-pass").value}});
+        closeModal();toast(r.message);viewUsers();}catch(ex){toast(ex.message,true);}
+    });
+  });
+}
+async function resetUser(id,email){
+  const tp=tempPassword();
+  if(!confirm(`Reset password for ${email}?\n\nNew temporary password: ${tp}\n\nShare it privately. They must change it on next login, and their old sessions will stop working.`))return;
+  try{const r=await api(`/api/users/${id}/reset-password`,{method:"POST",body:{temporary_password:tp}});toast(r.message);viewUsers();}
+  catch(e){toast(e.message,true);}
+}
+async function viewSettings(){
+  setTitle("Settings");
+  const health=await api("/api/health").catch(()=>({}));
+  $("#view").innerHTML=`
+  <div class="grid2">
+    <div class="panel"><h3>Your account</h3>
+      <p><b>${esc(me.name)}</b><br><span class="muted">${esc(me.email)} · ${esc(me.role)}</span></p>
+      <div class="toolbar" style="margin:14px 0 0"><button class="btn secondary" id="change-pw-btn">Change password</button></div>
+    </div>
+    <div class="panel"><h3>System</h3>
+      <p class="muted">Database: <b>${health.persistent?"PostgreSQL (persistent)":"SQLite (demo — data can reset)"}</b><br>
+      Sample data: <b>${health.sample_data_present?"loaded":"not present"}</b></p>
+      ${me.role==="admin"&&health.sample_data_present?`<div class="toolbar" style="margin:14px 0 0"><button class="btn danger" id="clear-sample-btn">Clear sample data</button></div>
+      <p class="muted small" style="margin-top:8px">Removes sample components, kits and the sample overdue issue. Real records are never touched.</p>`:""}
+    </div>
+  </div>`;
+  $("#change-pw-btn").addEventListener("click",()=>renderChangePassword(false));
+  const clearBtn=$("#clear-sample-btn");
+  if(clearBtn)clearBtn.addEventListener("click",async()=>{
+    if(!confirm("Remove all sample data? Real records will not be touched."))return;
+    try{const r=await api("/api/admin/clear-sample-data",{method:"POST",body:{confirm:true}});toast(r.message);viewSettings();}
+    catch(e){toast(e.message,true);}
+  });
+}
+
+/* ---------------- boot ---------------- */
+(async function boot(){
+  if(!token){renderLogin();return;}
+  try{
+    const data=await api("/api/auth/me");me=data.user;afterLogin();
+  }catch(e){token="";localStorage.removeItem("labkit_token");renderLogin();}
+})();
+</script>
+</body>
+</html>

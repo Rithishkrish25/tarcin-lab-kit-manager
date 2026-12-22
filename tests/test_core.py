@@ -1,0 +1,303 @@
+"""Core-logic tests for Tarcin Lab Kit Manager.
+
+Run: .venv/bin/python -m pytest tests/ -q
+Uses a throwaway SQLite database and seeded test accounts (test-only
+credentials, never used in production).
+"""
+import io
+import os
+import sys
+import tempfile
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+# Configure environment BEFORE importing the app.
+_tmp = tempfile.mkdtemp(prefix="labkit-test-")
+os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
+os.environ["APP_SECRET"] = "test-secret-only"
+os.environ["SEED_SAMPLE_DATA"] = "1"
+os.environ["SEED_ADMIN_NAME"] = "Test Admin"
+os.environ["SEED_ADMIN_EMAIL"] = "admin@test.local"
+os.environ["SEED_ADMIN_PASSWORD"] = "TempAdmin123"
+os.environ["SEED_STAFF_NAME"] = "Test Staff"
+os.environ["SEED_STAFF_EMAIL"] = "staff@test.local"
+os.environ["SEED_STAFF_PASSWORD"] = "TempStaff123"
+os.environ["SEED_INTERN_NAME"] = "Test Intern"
+os.environ["SEED_INTERN_EMAIL"] = "intern@test.local"
+os.environ["SEED_INTERN_PASSWORD"] = "TempIntern123"
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from fastapi.testclient import TestClient  # noqa: E402
+from openpyxl import Workbook, load_workbook  # noqa: E402
+
+from backend.main import app  # noqa: E402
+
+client = TestClient(app)
+TOKENS = {}
+
+
+def login(email, password, new_password=None):
+    r = client.post("/api/auth/login", json={"email": email, "password": password})
+    assert r.status_code == 200, r.text
+    token = r.json()["token"]
+    if r.json()["user"]["must_change_password"]:
+        assert new_password, "seeded user must change password"
+        r2 = client.post("/api/auth/change-password",
+                         json={"current_password": password, "new_password": new_password},
+                         headers={"Authorization": f"Bearer {token}"})
+        assert r2.status_code == 200, r2.text
+        token = r2.json()["token"]
+    return token
+
+
+def auth(role):
+    if role not in TOKENS:
+        creds = {
+            "admin": ("admin@test.local", "TempAdmin123", "AdminPass123"),
+            "staff": ("staff@test.local", "TempStaff123", "StaffPass123"),
+            "intern": ("intern@test.local", "TempIntern123", "InternPass123"),
+        }[role]
+        TOKENS[role] = login(*creds)
+    return {"Authorization": f"Bearer {TOKENS[role]}"}
+
+
+def due(days=3):
+    return (datetime.now(timezone.utc) + timedelta(days=days)).isoformat()
+
+
+def get_component(name):
+    r = client.get("/api/components", headers=auth("admin"))
+    assert r.status_code == 200
+    for c in r.json()["components"]:
+        if c["name"] == name:
+            return c
+    raise AssertionError(f"component {name} not found")
+
+
+# ------------------------------------------------------------------ auth
+def test_login_page_has_no_credentials():
+    html = client.get("/").text
+    for secret in ("TempAdmin123", "TempStaff123", "TempIntern123",
+                   "admin@test.local", "staff@test.local"):
+        assert secret not in html
+    assert 'value="' not in html.split('id="password"')[1].split(">")[0]
+
+
+def test_forced_password_change_blocks_api():
+    # Fresh user created by admin must change password before using the API.
+    r = client.post("/api/users", headers=auth("admin"), json={
+        "name": "New Intern", "email": "new@test.local", "role": "intern",
+        "temporary_password": "TempNew123"})
+    assert r.status_code == 200, r.text
+    r = client.post("/api/auth/login", json={"email": "new@test.local", "password": "TempNew123"})
+    token = r.json()["token"]
+    assert r.json()["user"]["must_change_password"] is True
+    blocked = client.get("/api/dashboard", headers={"Authorization": f"Bearer {token}"})
+    assert blocked.status_code == 403
+    changed = client.post("/api/auth/change-password",
+                          json={"current_password": "TempNew123", "new_password": "NewPass123"},
+                          headers={"Authorization": f"Bearer {token}"})
+    assert changed.status_code == 200
+    # Old token invalidated, new token works.
+    assert client.get("/api/dashboard", headers={"Authorization": f"Bearer {token}"}).status_code == 401
+    ok = client.get("/api/dashboard", headers={"Authorization": f"Bearer {changed.json()['token']}"})
+    assert ok.status_code == 200
+
+
+def test_wrong_password_rejected():
+    r = client.post("/api/auth/login", json={"email": "admin@test.local", "password": "wrong"})
+    assert r.status_code == 401
+
+
+# ------------------------------------------------------------------ stock rules
+def test_issue_last_item_then_block_next():
+    r = client.post("/api/components", headers=auth("staff"), json={
+        "name": "Test Only Sensor", "category": "sensor", "total_qty": 1,
+        "min_stock": 0, "location": "Test Shelf"})
+    assert r.status_code == 200, r.text
+    comp = r.json()["component"]
+    ok = client.post("/api/issues", headers=auth("intern"), json={
+        "component_id": comp["id"], "quantity": 1, "issued_to_name": "Student One",
+        "due_at": due()})
+    assert ok.status_code == 200, ok.text
+    blocked = client.post("/api/issues", headers=auth("intern"), json={
+        "component_id": comp["id"], "quantity": 1, "issued_to_name": "Student Two",
+        "due_at": due()})
+    assert blocked.status_code == 409
+    assert "only 0 available" in blocked.json()["detail"]
+
+
+def test_double_issue_kit_blocked():
+    first = client.post("/api/issues", headers=auth("staff"), json={
+        "kit_code": "TRC-KIT-001", "issued_to_name": "Team One", "due_at": due()})
+    assert first.status_code == 200, first.text
+    second = client.post("/api/issues", headers=auth("staff"), json={
+        "kit_code": "TRC-KIT-001", "issued_to_name": "Team Two", "due_at": due()})
+    assert second.status_code == 409
+    assert "already issued" in second.json()["detail"]
+
+
+def test_damaged_return_goes_to_repair_not_available():
+    before = get_component("ESP32 Dev Board")
+    issue = client.post("/api/issues", headers=auth("staff"), json={
+        "kit_code": "TRC-KIT-002", "issued_to_name": "Team Damage", "due_at": due()})
+    assert issue.status_code == 200, issue.text
+    issue_id = issue.json()["issue"]["id"]
+    ret = client.post(f"/api/issues/{issue_id}/return", headers=auth("staff"),
+                      json={"condition": "damaged", "notes": "Board not powering on"})
+    assert ret.status_code == 200, ret.text
+    after = get_component("ESP32 Dev Board")
+    assert after["repair_qty"] == before["repair_qty"] + 1
+    assert after["available_qty"] == before["available_qty"] - 1  # not back to available
+    kit = client.get("/api/kits/by-code/TRC-KIT-002", headers=auth("staff")).json()["kit"]
+    assert kit["status"] == "repair"
+    # Repair completion restores availability.
+    fixed = client.post(f"/api/kits/{kit['id']}/repair-complete", headers=auth("staff"))
+    assert fixed.status_code == 200, fixed.text
+    restored = get_component("ESP32 Dev Board")
+    assert restored["available_qty"] == before["available_qty"]
+    assert restored["repair_qty"] == before["repair_qty"]
+
+
+def test_missing_return_records_shortage():
+    before = get_component("Arduino Uno R3")
+    issue = client.post("/api/issues", headers=auth("staff"), json={
+        "kit_code": "TRC-KIT-004", "issued_to_name": "Team Missing", "due_at": due()})
+    assert issue.status_code == 200, issue.text
+    ret = client.post(f"/api/issues/{issue.json()['issue']['id']}/return",
+                      headers=auth("staff"), json={"condition": "missing"})
+    assert ret.status_code == 200
+    after = get_component("Arduino Uno R3")
+    assert after["missing_qty"] == before["missing_qty"] + 1
+    assert after["available_qty"] == before["available_qty"] - 1
+    kit = client.get("/api/kits/by-code/TRC-KIT-004", headers=auth("staff")).json()["kit"]
+    assert kit["status"] == "incomplete"
+
+
+def test_overdue_detection():
+    r = client.get("/api/issues?status=overdue", headers=auth("admin"))
+    assert r.status_code == 200
+    codes = [i["kit_code"] for i in r.json()["issues"]]
+    assert "TRC-KIT-005" in codes  # seeded overdue sample
+    dash = client.get("/api/dashboard", headers=auth("admin")).json()
+    assert dash["totals"]["overdue"] >= 1
+    assert dash["totals"]["low_stock"] >= 1  # Servo Motor SG90 sample
+
+
+def test_return_twice_blocked():
+    issue = client.post("/api/issues", headers=auth("staff"), json={
+        "kit_code": "TRC-KIT-003", "issued_to_name": "Team Return", "due_at": due()})
+    assert issue.status_code == 200, issue.text
+    issue_id = issue.json()["issue"]["id"]
+    first = client.post(f"/api/issues/{issue_id}/return", headers=auth("staff"),
+                        json={"condition": "good"})
+    assert first.status_code == 200
+    second = client.post(f"/api/issues/{issue_id}/return", headers=auth("staff"),
+                         json={"condition": "good"})
+    assert second.status_code == 409
+
+
+# ------------------------------------------------------------------ roles
+def test_intern_cannot_admin_delete_or_create_component():
+    comp = get_component("ESP32 Dev Board")
+    r = client.delete(f"/api/components/{comp['id']}", headers=auth("intern"))
+    assert r.status_code == 403
+    r = client.post("/api/components", headers=auth("intern"), json={
+        "name": "Intern Sneaky Part", "category": "other", "total_qty": 1})
+    assert r.status_code == 403
+    r = client.get("/api/users", headers=auth("intern"))
+    assert r.status_code == 403
+    r = client.post("/api/admin/clear-sample-data", headers=auth("staff"),
+                    json={"confirm": True})
+    assert r.status_code == 403
+
+
+# ------------------------------------------------------------------ workshop packing
+def test_workshop_packing_shortage_calculation():
+    esp32 = get_component("ESP32 Dev Board")
+    servo = get_component("Servo Motor SG90")
+    # 30 students, team size 3 -> 10 teams. Per team 1 ESP32 + 1 servo.
+    # Required 10 each, spare 10% -> +1 each, total needed 11 each.
+    r = client.post("/api/workshops", headers=auth("staff"), json={
+        "college": "Test College", "topic": "Robotics Workshop",
+        "workshop_date": "2026-12-28", "students": 30, "team_size": 3,
+        "spare_percent": 10,
+        "items": [{"component_id": esp32["id"], "per_team_qty": 1},
+                  {"component_id": servo["id"], "per_team_qty": 1}]})
+    assert r.status_code == 200, r.text
+    ws = r.json()["workshop"]
+    assert ws["teams"] == 10
+    by_name = {i["component_name"]: i for i in ws["items"]}
+    assert by_name["ESP32 Dev Board"]["required_qty"] == 10
+    assert by_name["ESP32 Dev Board"]["spare_qty"] == 1
+    assert by_name["ESP32 Dev Board"]["total_needed"] == 11
+    servo_row = by_name["Servo Motor SG90"]
+    assert servo_row["shortage"] == 11 - servo_row["available_qty"]
+    assert servo_row["shortage"] > 0
+    assert ws["ready"] is False
+    # Packing downloads work.
+    for fmt in ("xlsx", "pdf"):
+        dl = client.get(f"/api/workshops/{ws['id']}/packing.{fmt}", headers=auth("staff"))
+        assert dl.status_code == 200 and len(dl.content) > 500
+
+
+# ------------------------------------------------------------------ excel import
+def test_excel_import_good_and_bad_rows():
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["name", "category", "total_qty", "min_stock", "location"])
+    ws.append(["Imported Sensor X", "sensor", 12, 3, "Shelf Z1"])       # good
+    ws.append(["Bad Qty Part", "sensor", "not-a-number", 1, "Shelf Z1"])  # bad qty
+    ws.append(["Bad Category Part", "spaceship", 5, 1, "Shelf Z1"])     # bad category
+    ws.append(["", "sensor", 5, 1, "Shelf Z1"])                          # empty name
+    ws.append(["ESP32 Dev Board", "controller", 30, 5, "Shelf A1"])      # update existing
+    buf = io.BytesIO()
+    wb.save(buf)
+    r = client.post("/api/components/import", headers=auth("staff"),
+                    files={"file": ("import.xlsx", buf.getvalue(),
+                                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")})
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert data["created"] == 1
+    assert data["updated"] == 1
+    assert len(data["errors"]) == 3
+    assert get_component("Imported Sensor X")["total_qty"] == 12
+    assert get_component("ESP32 Dev Board")["total_qty"] == 30
+
+
+# ------------------------------------------------------------------ reports & QR
+def test_reports_download_with_rows():
+    for kind in ("stock", "issues", "damage"):
+        xlsx = client.get(f"/api/reports/{kind}.xlsx", headers=auth("admin"))
+        assert xlsx.status_code == 200 and len(xlsx.content) > 500
+        wb = load_workbook(io.BytesIO(xlsx.content))
+        assert wb.active.max_row >= 4  # title + generated + header + data
+        pdf = client.get(f"/api/reports/{kind}.pdf", headers=auth("admin"))
+        assert pdf.status_code == 200 and pdf.content[:4] == b"%PDF"
+
+
+def test_kit_qr_and_labels():
+    kits = client.get("/api/kits", headers=auth("admin")).json()["kits"]
+    kit = kits[0]
+    qr = client.get(f"/api/kits/{kit['id']}/qr.png", headers=auth("admin"))
+    assert qr.status_code == 200 and qr.content[:8] == b"\x89PNG\r\n\x1a\n"
+    labels = client.get("/api/kits/labels.pdf", headers=auth("admin"))
+    assert labels.status_code == 200 and labels.content[:4] == b"%PDF"
+    deep = client.get(f"/k/{kit['kit_code']}")
+    assert deep.status_code == 200 and "Tarcin Lab Kit Manager" in deep.text
+
+
+def test_audit_log_records_changes():
+    r = client.get("/api/audit", headers=auth("admin"))
+    assert r.status_code == 200
+    types = {t["type"] for t in r.json()["transactions"]}
+    assert {"issue", "return", "damage", "import"} <= types
+    assert all(t["done_by"] for t in r.json()["transactions"])
+
+
+def test_health_reports_persistence_honestly():
+    r = client.get("/api/health")
+    assert r.status_code == 200
+    assert r.json()["database"] == "sqlite"
+    assert r.json()["persistent"] is False
