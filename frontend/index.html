@@ -3,113 +3,293 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tarcin Lab Kit Manager</title>
+<title>Tarcin Lab Kit Manager — Robotics Lab Inventory</title>
+<meta name="description" content="Lab components, QR kits, workshop packing and stock alerts for Tarcin Robotics.">
+<meta name="theme-color" content="#07182e">
 <style>
-:root{--navy:#0f2a43;--navy2:#163a5c;--teal:#0e7c7b;--teal-d:#0a5f5e;--bg:#eef3f6;--card:#fff;--ink:#17242f;--muted:#63707c;--line:#d8e2ea;--red:#c0392b;--red-bg:#fdecea;--amber:#9a6a00;--amber-bg:#fff4d6;--green:#177245;--green-bg:#e6f4ec;--radius:12px;--shadow:0 2px 10px rgba(15,42,67,.08)}
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
-button{font:inherit;cursor:pointer}
-input,select,textarea{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}
-input:focus,select:focus,textarea:focus{outline:2px solid rgba(14,124,123,.35);border-color:var(--teal)}
-label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:12px 0 5px}
-.btn{display:inline-flex;align-items:center;gap:7px;background:var(--teal);color:#fff;border:0;border-radius:9px;padding:10px 16px;font-weight:600;text-decoration:none}
-.btn:hover{background:var(--teal-d)}
-.btn.secondary{background:#fff;color:var(--navy);border:1px solid var(--line)}
-.btn.secondary:hover{background:#f2f7fa}
-.btn.danger{background:var(--red)}
-.btn.small{padding:6px 11px;font-size:13px;border-radius:7px}
-.btn:disabled{opacity:.55;cursor:not-allowed}
-.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700}
-.badge.green{background:var(--green-bg);color:var(--green)}
-.badge.red{background:var(--red-bg);color:var(--red)}
-.badge.amber{background:var(--amber-bg);color:var(--amber)}
-.badge.grey{background:#e8eef3;color:var(--muted)}
-.badge.navy{background:#e1ebf4;color:var(--navy)}
-/* auth */
-.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(150deg,var(--navy) 0%,var(--navy2) 55%,var(--teal-d) 130%)}
-.auth-card{background:#fff;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.3);width:100%;max-width:410px;padding:34px 32px}
-.auth-logo{width:52px;height:52px;border-radius:13px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;margin-bottom:14px}
-.auth-card h1{font-size:22px;color:var(--navy)}
-.auth-card .sub{color:var(--muted);margin:4px 0 8px;font-size:14px}
-.auth-card .btn{width:100%;justify-content:center;margin-top:18px;padding:12px}
-.form-error{background:var(--red-bg);color:var(--red);border-radius:9px;padding:10px 12px;margin-top:14px;font-size:14px;display:none}
-.auth-foot{margin-top:18px;font-size:12.5px;color:var(--muted);text-align:center}
-/* shell */
-.shell{display:flex;min-height:100vh}
-.sidebar{width:232px;background:var(--navy);color:#cfe0ee;display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:30}
-.sidebar .brand{padding:20px 18px 14px;border-bottom:1px solid rgba(255,255,255,.12)}
-.sidebar .brand .logo{width:40px;height:40px;border-radius:10px;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;margin-bottom:9px}
-.sidebar .brand h2{color:#fff;font-size:16.5px;line-height:1.25}
-.sidebar .brand p{font-size:12px;color:#93aec4}
-.nav{padding:12px 10px;flex:1;overflow-y:auto}
-.nav button{display:flex;width:100%;align-items:center;gap:10px;background:none;border:0;color:#cfe0ee;text-align:left;padding:10px 12px;border-radius:9px;font-weight:550;margin-bottom:2px}
-.nav button:hover{background:rgba(255,255,255,.08);color:#fff}
-.nav button.active{background:var(--teal);color:#fff}
-.nav .count{margin-left:auto;background:var(--red);color:#fff;border-radius:99px;font-size:11px;font-weight:800;padding:1px 7px}
-.sidebar .who{padding:14px 18px;border-top:1px solid rgba(255,255,255,.12);font-size:13px}
-.sidebar .who b{color:#fff;display:block}
-.sidebar .who button{background:none;border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:7px;padding:5px 12px;margin-top:8px}
-.main{flex:1;margin-left:232px;padding:26px 30px 60px;max-width:1280px}
-.topbar{display:flex;align-items:center;gap:14px;margin-bottom:20px;flex-wrap:wrap}
-.topbar h1{font-size:24px;color:var(--navy)}
-.topbar .spacer{flex:1}
-.menu-btn{display:none;background:var(--navy);color:#fff;border:0;border-radius:9px;padding:9px 13px;font-weight:700}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:14px;margin-bottom:20px}
-.stat{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:17px 18px;border-top:4px solid var(--teal)}
-.stat.red{border-top-color:var(--red)}.stat.amber{border-top-color:#e0a800}.stat.navy{border-top-color:var(--navy)}
-.stat .num{font-size:29px;font-weight:800;color:var(--navy);line-height:1.1}
-.stat .lbl{color:var(--muted);font-size:13px;font-weight:600;margin-top:2px}
-.panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:18px}
-.panel h3{color:var(--navy);font-size:17px;margin-bottom:12px}
-.panel h3 .sub{color:var(--muted);font-size:13px;font-weight:500}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th{text-align:left;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:8px 9px;border-bottom:2px solid var(--line);white-space:nowrap}
-td{padding:9px;border-bottom:1px solid var(--line);vertical-align:middle}
-tr:last-child td{border-bottom:0}
-.table-wrap{overflow-x:auto}
-.empty{color:var(--muted);padding:18px 6px;text-align:center}
-.alert-row{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:9px;margin-bottom:8px;font-size:14px}
-.alert-row.red{background:var(--red-bg)}.alert-row.amber{background:var(--amber-bg)}.alert-row.grey{background:#f0f4f7}
-.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
-.toolbar input,.toolbar select{width:auto}
-.toolbar .grow{flex:1;min-width:170px}
-.sample-banner{background:var(--amber-bg);border:1px solid #ecd28a;color:#6d5200;border-radius:var(--radius);padding:13px 16px;margin-bottom:18px;font-size:14px}
-.kit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:15px}
-.kit-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:17px}
-.kit-card .code{font-weight:800;color:var(--navy);font-size:16px}
-.kit-card .name{color:var(--muted);font-size:13.5px;margin-bottom:9px}
-.kit-card ul{list-style:none;font-size:13.5px;color:var(--ink);margin:9px 0}
-.kit-card ul li{padding:2.5px 0;border-bottom:1px dashed #e6edf2}
-.kit-card .actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
-.modal-bg{position:fixed;inset:0;background:rgba(10,25,40,.55);display:none;align-items:flex-start;justify-content:center;z-index:60;padding:24px 14px;overflow-y:auto}
-.modal{background:#fff;border-radius:15px;width:100%;max-width:560px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
-.modal.wide{max-width:760px}
-.modal h3{color:var(--navy);font-size:19px;margin-bottom:4px}
-.modal .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:13px}
-.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px}
-.check-list{max-height:240px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
-.check-list .item{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px dashed #e6edf2}
-.check-list .item:last-child{border-bottom:0}
-.check-list input[type=checkbox]{width:auto}
-.check-list input[type=number]{width:74px;padding:6px 8px}
-.check-list .nm{flex:1;font-size:14px}
-#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(90px);background:var(--navy);color:#fff;padding:13px 20px;border-radius:11px;box-shadow:0 10px 34px rgba(0,0,0,.35);z-index:90;transition:transform .25s;max-width:92vw;text-align:center;font-weight:550}
-#toast.show{transform:translateX(-50%) translateY(0)}
-#toast.error{background:var(--red)}
-.qr-box{text-align:center;padding:10px}
-.qr-box img{width:210px;height:210px}
-.muted{color:var(--muted)} .small{font-size:13px}
-@media(max-width:860px){
- .sidebar{transform:translateX(-100%);transition:transform .25s}
- .sidebar.open{transform:none;box-shadow:0 0 60px rgba(0,0,0,.4)}
- .main{margin-left:0;padding:18px 15px 50px}
- .menu-btn{display:block}
- .grid2,.row2,.row3{grid-template-columns:1fr}
- .topbar h1{font-size:20px}
+:root{
+--navy-950:#050f1f;--navy-900:#07182e;--navy-800:#0b2340;--navy-700:#12325a;
+--slate-900:#0f172a;--slate-700:#334155;--slate-500:#64748b;--slate-400:#94a3b8;
+--teal:#0d9488;--teal-bright:#14b8a6;--blue:#2563eb;--cyan:#06b6d4;
+--accent:linear-gradient(135deg,#0d9488,#2563eb);
+--bg:#edf1f7;--card:#fff;--ink:#14213a;--muted:#64748b;--line:#e2e8f0;--line-soft:#eef2f7;
+--red:#dc2626;--red-dark:#991b1b;--red-bg:#fef2f2;--red-line:#fecaca;
+--amber:#b45309;--amber-bg:#fffbeb;--amber-line:#fde68a;
+--green:#15803d;--green-bg:#f0fdf4;--green-line:#bbf7d0;
+--radius:16px;--radius-sm:10px;
+--shadow:0 1px 2px rgba(15,23,42,.05),0 8px 24px -12px rgba(15,23,42,.14);
+--shadow-lg:0 24px 60px -18px rgba(5,15,31,.45);
 }
-@media print{.sidebar,.topbar,.toolbar,.no-print{display:none!important}.main{margin:0;padding:0}}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer}
+a{color:var(--blue);text-decoration:none;font-weight:600}
+a:hover{text-decoration:underline}
+input,select,textarea{font:inherit;width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:var(--radius-sm);background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+input::placeholder,textarea::placeholder{color:var(--slate-400)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--teal-bright);box-shadow:0 0 0 3.5px rgba(20,184,166,.18)}
+label{display:block;font-size:13px;font-weight:650;color:var(--slate-700);margin:14px 0 6px}
+svg.ic{width:19px;height:19px;flex:none;vertical-align:-4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:#fff;border:0;border-radius:var(--radius-sm);padding:10px 17px;font-weight:650;font-size:14.5px;text-decoration:none;box-shadow:0 6px 16px -8px rgba(13,148,136,.65);transition:transform .12s,box-shadow .12s,filter .12s;white-space:nowrap}
+.btn:hover{filter:brightness(1.07);transform:translateY(-1px);text-decoration:none}
+.btn:active{transform:translateY(0)}
+.btn.secondary{background:#fff;color:var(--navy-800);border:1.5px solid var(--line);box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.btn.secondary:hover{border-color:#c3d2e4;background:#f8fafc}
+.btn.danger{background:linear-gradient(135deg,#dc2626,#b91c1c);box-shadow:0 6px 16px -8px rgba(220,38,38,.7)}
+.btn.small{padding:7px 13px;font-size:13.5px;border-radius:8px}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.01em;white-space:nowrap}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge.no-dot::before{display:none}
+.badge.green{background:var(--green-bg);color:var(--green);border:1px solid var(--green-line)}
+.badge.red{background:var(--red-bg);color:var(--red);border:1px solid var(--red-line)}
+.badge.amber{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-line)}
+.badge.grey{background:#f1f5f9;color:var(--slate-500);border:1px solid var(--line)}
+.badge.navy{background:#eff6ff;color:var(--blue);border:1px solid #bfdbfe}
+.badge.teal{background:#f0fdfa;color:var(--teal);border:1px solid #99f6e4}
+.badge.purple{background:#faf5ff;color:#7e22ce;border:1px solid #e9d5ff}
+/* ---------- auth ---------- */
+.auth-wrap{min-height:100vh;display:grid;grid-template-columns:1.08fr 1fr;background:#fff}
+.auth-brand{position:relative;overflow:hidden;background:radial-gradient(900px 520px at 85% -10%,rgba(6,182,212,.35),transparent 60%),radial-gradient(700px 500px at -10% 110%,rgba(37,99,235,.4),transparent 60%),linear-gradient(160deg,var(--navy-950),var(--navy-800) 62%,#0a2e4a);color:#dbeafe;padding:48px 52px;display:flex;flex-direction:column}
+.auth-brand .circuit{position:absolute;inset:auto -60px -110px auto;width:560px;opacity:.38;pointer-events:none}
+.auth-brand .brand-row{display:flex;align-items:center;gap:14px;position:relative;z-index:1}
+.logo-mark{width:50px;height:50px;border-radius:14px;background:var(--accent);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 12px 28px -10px rgba(20,184,166,.8);flex:none}
+.logo-mark svg{width:28px;height:28px}
+.logo-mark.small{width:42px;height:42px;border-radius:11px}.logo-mark.small svg{width:24px;height:24px}
+.auth-brand .brand-row h2{color:#fff;font-size:19px;letter-spacing:-.01em;line-height:1.2}
+.auth-brand .brand-row p{font-size:12.5px;color:#93c5fd;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+.auth-hero{margin:auto 0;position:relative;z-index:1;max-width:520px;padding:44px 0}
+.auth-hero .eyebrow{display:inline-flex;align-items:center;gap:8px;background:rgba(20,184,166,.14);border:1px solid rgba(45,212,191,.4);color:#5eead4;font-size:12px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;padding:6px 13px;border-radius:99px;margin-bottom:22px}
+.auth-hero h1{color:#fff;font-size:clamp(30px,3.6vw,44px);line-height:1.12;letter-spacing:-.025em;font-weight:800}
+.auth-hero h1 .grad{background:linear-gradient(90deg,#2dd4bf,#38bdf8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.auth-hero>p{color:#b6cbe4;font-size:16.5px;margin:18px 0 30px;max-width:470px}
+.auth-feats{display:grid;gap:14px}
+.auth-feats li{list-style:none;display:flex;gap:13px;align-items:flex-start}
+.auth-feats .fic{width:38px;height:38px;border-radius:11px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;color:#5eead4;flex:none}
+.auth-feats b{color:#fff;display:block;font-size:15px}
+.auth-feats span{color:#93aec9;font-size:13.5px}
+.auth-brand .auth-foot-note{position:relative;z-index:1;color:#7d9bbd;font-size:13px;border-top:1px solid rgba(255,255,255,.1);padding-top:18px}
+.auth-side{display:flex;align-items:center;justify-content:center;padding:40px 28px;background:radial-gradient(600px 400px at 110% -10%,rgba(20,184,166,.09),transparent 60%),#fbfcfe}
+.auth-card{width:100%;max-width:420px}
+.auth-card .mobile-brand{display:none}
+.auth-card h1{font-size:26px;letter-spacing:-.02em;color:var(--navy-900)}
+.auth-card .sub{color:var(--muted);margin:7px 0 10px;font-size:14.5px}
+.auth-card .btn{width:100%;margin-top:20px;padding:13px;font-size:15.5px;border-radius:12px}
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:52px}
+.pw-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--slate-500);font-size:12.5px;font-weight:700;padding:7px 9px;border-radius:7px}
+.pw-toggle:hover{background:#f1f5f9;color:var(--navy-800)}
+.form-error{background:var(--red-bg);border:1px solid var(--red-line);color:var(--red-dark);border-radius:var(--radius-sm);padding:11px 14px;margin-top:16px;font-size:14px;font-weight:550;display:none}
+.success-box{background:var(--green-bg);border:1px solid var(--green-line);color:#14532d;border-radius:var(--radius-sm);padding:13px 15px;margin-top:16px;font-size:14.5px;display:none;gap:10px;align-items:flex-start}
+.auth-foot{margin-top:22px;font-size:13px;color:var(--muted);text-align:center}
+.secure-note{display:flex;gap:9px;align-items:center;justify-content:center;color:var(--slate-400);font-size:12.5px;margin-top:16px}
+/* ---------- shell ---------- */
+.shell{display:flex;min-height:100vh}
+.sidebar{width:248px;background:linear-gradient(180deg,var(--navy-950),var(--navy-900) 55%,#0a2a47);color:#b9cee4;display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:40}
+.sidebar .brand{padding:22px 20px 18px;display:flex;gap:12px;align-items:center;border-bottom:1px solid rgba(255,255,255,.08)}
+.sidebar .brand h2{color:#fff;font-size:15.5px;line-height:1.25;letter-spacing:-.01em}
+.sidebar .brand p{font-size:11px;color:#7dd3fc;letter-spacing:.13em;text-transform:uppercase;font-weight:750;margin-top:2px}
+.nav{padding:16px 14px;flex:1;overflow-y:auto}
+.nav .nav-label{font-size:11px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:#5b7a9e;padding:8px 12px 8px}
+.nav button{display:flex;width:100%;align-items:center;gap:12px;background:none;border:0;color:#b9cee4;text-align:left;padding:11px 13px;border-radius:11px;font-weight:600;font-size:14.5px;margin-bottom:3px;transition:background .13s,color .13s}
+.nav button svg{width:20px;height:20px;opacity:.85}
+.nav button:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav button.active{background:var(--accent);color:#fff;box-shadow:0 10px 22px -10px rgba(20,184,166,.85)}
+.nav button.active svg{opacity:1}
+.nav .count{margin-left:auto;background:var(--red);color:#fff;border-radius:99px;font-size:11px;font-weight:800;padding:1.5px 8px;box-shadow:0 4px 10px -3px rgba(220,38,38,.8)}
+.sidebar .who{margin:14px;padding:15px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);border-radius:14px;font-size:13px}
+.who-row{display:flex;gap:11px;align-items:center}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex:none;letter-spacing:.02em}
+.avatar.sm{width:34px;height:34px;font-size:12px}
+.sidebar .who b{color:#fff;display:block;font-size:14px;line-height:1.25}
+.sidebar .who .who-sub{color:#8fb0d0;font-size:12px;word-break:break-all}
+.sidebar .who button{width:100%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:#e2e8f0;border-radius:9px;padding:8px 12px;margin-top:13px;font-weight:650;display:flex;align-items:center;justify-content:center;gap:8px}
+.sidebar .who button:hover{background:rgba(255,255,255,.13);color:#fff}
+.main{flex:1;margin-left:248px;padding:0 24px 64px;max-width:1400px;width:calc(100% - 248px)}
+.topbar{position:sticky;top:0;z-index:25;display:flex;align-items:center;gap:16px;padding:20px 0 16px;margin-bottom:8px;background:linear-gradient(180deg,var(--bg) 82%,rgba(237,241,247,0));flex-wrap:wrap}
+.topbar h1{font-size:26px;letter-spacing:-.02em;color:var(--navy-900);line-height:1.15}
+.topbar .page-sub{color:var(--muted);font-size:13.5px;margin-top:2px}
+.topbar .spacer{flex:1}
+#top-actions{display:flex;gap:9px;flex-wrap:wrap}
+.menu-btn{display:none;background:var(--navy-900);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:700;align-items:center;gap:8px}
+.scrim{display:none}
+/* ---------- content ---------- */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:20px}
+.stat{background:var(--card);border:1px solid var(--line-soft);border-radius:var(--radius);box-shadow:var(--shadow);padding:19px;position:relative;overflow:hidden;transition:transform .14s,box-shadow .14s}
+.stat:hover{transform:translateY(-2px);box-shadow:0 14px 30px -14px rgba(15,23,42,.22)}
+.stat::after{content:"";position:absolute;inset:auto 0 0;height:3.5px;background:var(--accent)}
+.stat.red::after{background:linear-gradient(90deg,#ef4444,#dc2626)}
+.stat.amber::after{background:linear-gradient(90deg,#f59e0b,#d97706)}
+.stat.navy::after{background:linear-gradient(90deg,#2563eb,#06b6d4)}
+.stat .tile{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#f0fdfa;color:var(--teal);margin-bottom:13px}
+.stat .tile svg{width:22px;height:22px}
+.stat.red .tile{background:var(--red-bg);color:var(--red)}
+.stat.amber .tile{background:var(--amber-bg);color:var(--amber)}
+.stat.navy .tile{background:#eff6ff;color:var(--blue)}
+.stat .num{font-size:31px;font-weight:820;color:var(--navy-900);line-height:1.05;letter-spacing:-.02em}
+.stat .lbl{color:var(--slate-700);font-size:13.5px;font-weight:700;margin-top:4px}
+.stat .cap{color:var(--slate-400);font-size:12.5px;margin-top:1px}
+.panel{background:var(--card);border:1px solid var(--line-soft);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin-bottom:18px}
+.panel-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:15px;flex-wrap:wrap}
+.panel-head .tile{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:#f0fdfa;color:var(--teal);flex:none}
+.panel-head .tile.red{background:var(--red-bg);color:var(--red)}
+.panel-head .tile.amber{background:var(--amber-bg);color:var(--amber)}
+.panel-head .tile.blue{background:#eff6ff;color:var(--blue)}
+.panel h3{color:var(--navy-900);font-size:17px;letter-spacing:-.01em}
+.panel h3 .sub{color:var(--muted);font-size:13px;font-weight:500}
+.panel-head p{color:var(--muted);font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid-2-1{display:grid;grid-template-columns:1.65fr 1fr;gap:18px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+thead th{background:#f8fafc;text-align:left;color:var(--slate-500);font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;font-weight:750}
+thead th:first-child{border-radius:10px 0 0 0}thead th:last-child{border-radius:0 10px 0 0}
+td{padding:11px 8px;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+tbody tr{transition:background .1s}
+tbody tr:hover{background:#f8fbff}
+tbody tr:last-child td{border-bottom:0}
+tr.row-low{background:#fffdf4}tr.row-low:hover{background:#fff8e1}
+tr.row-short{background:#fff7f7}tr.row-short:hover{background:#fef2f2}
+.table-wrap{overflow-x:auto;margin:0 -4px;padding:0 4px}
+.empty{color:var(--muted);padding:34px 16px;text-align:center}
+.empty .empty-ic{width:52px;height:52px;border-radius:16px;background:#f1f5f9;color:var(--slate-400);display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.empty .empty-ic svg{width:26px;height:26px}
+.empty b{color:var(--slate-700);display:block;font-size:15px;margin-bottom:3px}
+.alert-row{display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border-radius:12px;margin-bottom:9px;font-size:14px;border:1px solid transparent}
+.alert-row .aic{flex:none;margin-top:1px}
+.alert-row.red{background:var(--red-bg);border-color:var(--red-line);color:#7f1d1d}
+.alert-row.amber{background:var(--amber-bg);border-color:var(--amber-line);color:#78350f}
+.alert-row.grey{background:#f8fafc;border-color:var(--line-soft);color:var(--slate-700)}
+.alert-row.green{background:var(--green-bg);border-color:var(--green-line);color:#14532d}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.toolbar input,.toolbar select{width:auto;background:#fff}
+.toolbar .grow{flex:1;min-width:180px}
+.search-wrap{position:relative;flex:1;min-width:200px}
+.search-wrap svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--slate-400);width:18px;height:18px}
+.search-wrap input{padding-left:41px;width:100%}
+.sample-banner{display:flex;gap:13px;align-items:flex-start;background:linear-gradient(135deg,#fffbeb,#fff7e0);border:1px solid var(--amber-line);color:#713f12;border-radius:var(--radius);padding:15px 18px;margin-bottom:20px;font-size:14px;box-shadow:var(--shadow)}
+.sample-banner .aic{color:var(--amber);flex:none;margin-top:1px}
+.sample-banner b{color:#92400e}
+.chips{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:16px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:99px;padding:7px 15px;font-size:13px;font-weight:650;color:var(--slate-700);box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.chip b{color:var(--navy-900)}
+.chip.warn{border-color:var(--amber-line);background:var(--amber-bg);color:var(--amber)}
+/* bars + donut */
+.bar{height:8px;border-radius:99px;background:#e8eef5;overflow:hidden;min-width:50px}
+.bar>i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .5s ease}
+.bar.low>i{background:linear-gradient(90deg,#f59e0b,#dc2626)}
+.bar.ok>i{background:linear-gradient(90deg,#14b8a6,#22c55e)}
+.bar-cell{display:flex;align-items:center;gap:10px}
+.bar-cell .bar{flex:1}
+.bar-cell .pct{font-size:12.5px;font-weight:750;color:var(--slate-500);min-width:38px}
+.health-row{padding:10px 0;border-bottom:1px solid var(--line-soft)}
+.health-row:last-child{border-bottom:0}
+.health-row .hr-top{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;margin-bottom:7px}
+.health-row .hr-top b{color:var(--slate-700)}
+.health-row .hr-top span{color:var(--slate-400);font-weight:650;white-space:nowrap}
+.donut-wrap{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.donut{width:138px;height:138px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;position:relative}
+.donut::before{content:"";position:absolute;inset:15px;background:#fff;border-radius:50%;box-shadow:inset 0 2px 8px rgba(15,23,42,.07)}
+.donut .donut-c{position:relative;text-align:center}
+.donut .donut-c b{font-size:27px;color:var(--navy-900);letter-spacing:-.02em;display:block;line-height:1}
+.donut .donut-c span{font-size:11.5px;color:var(--muted);font-weight:650}
+.legend{display:grid;gap:9px;font-size:14px}
+.legend li{list-style:none;display:flex;align-items:center;gap:10px;color:var(--slate-700);font-weight:600}
+.legend .dot{width:11px;height:11px;border-radius:4px;flex:none}
+.legend b{margin-left:auto;color:var(--navy-900);padding-left:22px}
+/* timeline */
+.timeline{position:relative;padding-left:26px}
+.timeline::before{content:"";position:absolute;left:8px;top:8px;bottom:8px;width:2px;background:linear-gradient(180deg,#99f6e4,#bfdbfe,#e2e8f0);border-radius:2px}
+.tl-item{position:relative;padding:8px 0 12px;font-size:14px;color:var(--slate-700)}
+.tl-item::before{content:"";position:absolute;left:-23px;top:14px;width:10px;height:10px;border-radius:50%;background:#fff;border:3px solid var(--teal-bright)}
+.tl-item .tl-meta{color:var(--slate-400);font-size:12.5px;margin-top:2px}
+/* kits */
+.kit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(292px,1fr));gap:17px}
+.kit-card{background:var(--card);border:1px solid var(--line-soft);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;transition:transform .14s,box-shadow .14s}
+.kit-card:hover{transform:translateY(-3px);box-shadow:0 18px 36px -16px rgba(15,23,42,.25)}
+.kit-card .kit-top{padding:17px 19px 14px;background:linear-gradient(135deg,var(--navy-900),var(--navy-700));color:#fff;position:relative;overflow:hidden}
+.kit-card .kit-top::after{content:"";position:absolute;right:-34px;top:-34px;width:118px;height:118px;border-radius:50%;background:radial-gradient(circle,rgba(45,212,191,.4),transparent 70%)}
+.kit-card .code{font-weight:820;font-size:17px;letter-spacing:.01em;position:relative;z-index:1}
+.kit-card .name{color:#b9cee4;font-size:13.5px;position:relative;z-index:1}
+.kit-card .kit-badges{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px;position:relative;z-index:1}
+.kit-card .kit-body{padding:15px 19px 18px;display:flex;flex-direction:column;flex:1}
+.kit-meta{display:flex;gap:16px;align-items:flex-start}
+.kit-qr-thumb{width:72px;height:72px;border:1px solid var(--line);border-radius:12px;padding:5px;background:#fff;flex:none;object-fit:contain}
+.kit-card ul{list-style:none;font-size:13.5px;flex:1}
+.kit-card ul li{display:flex;justify-content:space-between;gap:10px;padding:5.5px 0;border-bottom:1px dashed #e8eef5;color:var(--slate-700)}
+.kit-card ul li:last-child{border-bottom:0}
+.qty-chip{background:#eff6ff;color:var(--blue);font-weight:800;font-size:12px;border-radius:7px;padding:1px 8px;white-space:nowrap;height:fit-content}
+.kit-card .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px;padding-top:14px;border-top:1px solid var(--line-soft)}
+/* workflow */
+.workflow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.wf-step{background:#fff;border:1px solid var(--line-soft);border-radius:14px;box-shadow:var(--shadow);padding:15px;display:flex;gap:12px;align-items:flex-start}
+.wf-step .n{width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;font-size:13.5px;display:flex;align-items:center;justify-content:center;flex:none}
+.wf-step b{font-size:14px;color:var(--navy-900);display:block}
+.wf-step span{font-size:12.5px;color:var(--muted)}
+/* reports */
+.report-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(262px,1fr));gap:17px}
+.report-card{background:#fff;border:1px solid var(--line-soft);border-radius:18px;box-shadow:var(--shadow);padding:22px;transition:transform .14s,box-shadow .14s}
+.report-card:hover{transform:translateY(-3px);box-shadow:0 18px 36px -16px rgba(15,23,42,.22)}
+.report-card .tile{width:48px;height:48px;border-radius:14px;background:#f0fdfa;color:var(--teal);display:flex;align-items:center;justify-content:center;margin-bottom:15px}
+.report-card .tile svg{width:25px;height:25px}
+.report-card h3{font-size:16.5px;color:var(--navy-900);margin-bottom:6px}
+.report-card p{color:var(--muted);font-size:14px;margin-bottom:17px;min-height:42px}
+.progress-wrap{margin:14px 0 4px}
+.progress-top{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--slate-700);margin-bottom:7px}
+.progress-top span{color:var(--muted);font-weight:600}
+.status-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line-soft);font-size:14px}
+.status-row:last-child{border-bottom:0}
+.status-row .k{color:var(--muted);font-weight:600}
+.status-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:8px;box-shadow:0 0 0 3.5px rgba(34,197,94,.18)}
+.danger-zone{border-color:var(--red-line)}
+/* modal / toast */
+.modal-bg{position:fixed;inset:0;background:rgba(5,15,31,.58);backdrop-filter:blur(3px);display:none;align-items:flex-start;justify-content:center;z-index:70;padding:30px 14px;overflow-y:auto}
+.modal{background:#fff;border-radius:20px;width:100%;max-width:580px;padding:27px;box-shadow:var(--shadow-lg);position:relative;animation:pop .18s ease}
+.modal.wide{max-width:790px}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
+.modal h3{color:var(--navy-900);font-size:20px;letter-spacing:-.015em;padding-right:36px}
+.modal .modal-sub{color:var(--muted);font-size:14px;margin-top:4px}
+.modal .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:23px;flex-wrap:wrap;padding-top:18px;border-top:1px solid var(--line-soft)}
+.modal-close{position:absolute;top:16px;right:16px;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#f8fafc;color:var(--slate-500);font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}
+.modal-close:hover{background:#f1f5f9;color:var(--navy-900)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.check-list{max-height:252px;overflow-y:auto;border:1.5px solid var(--line);border-radius:13px;padding:6px 14px;background:#fcfdff}
+.check-list .item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed #e8eef5}
+.check-list .item:last-child{border-bottom:0}
+.check-list input[type=checkbox]{width:18px;height:18px;accent-color:var(--teal);flex:none}
+.check-list input[type=number]{width:78px;padding:7px 9px}
+.check-list .nm{flex:1;font-size:14px;font-weight:550}
+.block-error{display:none;background:var(--red-bg);border:1.5px solid var(--red-line);color:var(--red-dark);border-radius:13px;padding:14px 16px;margin-top:17px;font-size:14.5px;font-weight:600;gap:11px;align-items:flex-start}
+.block-error.show{display:flex}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(96px);background:var(--navy-900);color:#fff;padding:14px 22px;border-radius:14px;box-shadow:var(--shadow-lg);z-index:95;transition:transform .28s cubic-bezier(.2,.9,.3,1.2);max-width:92vw;text-align:center;font-weight:600;font-size:14.5px;border:1px solid rgba(255,255,255,.14)}
+#toast.show{transform:translateX(-50%) translateY(0)}
+#toast.error{background:linear-gradient(135deg,#b91c1c,#991b1b)}
+.qr-box{text-align:center;padding:14px 8px 4px}
+.qr-box img{width:218px;height:218px;border:1px solid var(--line);border-radius:16px;padding:10px;background:#fff}
+.muted{color:var(--muted)}.small{font-size:13px}
+.skeleton{display:grid;gap:15px}
+.skel{border-radius:var(--radius);background:linear-gradient(100deg,#e6ecf3 40%,#f4f7fb 55%,#e6ecf3 70%);background-size:220% 100%;animation:shimmer 1.25s infinite}
+@keyframes shimmer{to{background-position:-120% 0}}
+@media(max-width:1080px){.grid-2-1{grid-template-columns:1fr}}
+@media(max-width:920px){
+ .auth-wrap{grid-template-columns:1fr}
+ .auth-brand{padding:26px 24px}
+ .auth-hero{display:none}
+ .auth-brand .auth-foot-note{display:none}
+ .auth-side{padding:34px 22px 46px;align-items:flex-start}
+ .sidebar{transform:translateX(-105%);transition:transform .26s ease;box-shadow:0 0 70px rgba(0,0,0,.45)}
+ .sidebar.open{transform:none}
+ .scrim{display:block;position:fixed;inset:0;background:rgba(5,15,31,.5);z-index:35;opacity:0;pointer-events:none;transition:opacity .25s}
+ .scrim.show{opacity:1;pointer-events:auto}
+ .main{margin-left:0;width:100%;padding:0 16px 54px}
+ .menu-btn{display:inline-flex}
+ .grid2,.row2,.row3{grid-template-columns:1fr}
+ .topbar h1{font-size:22px}
+ .panel{padding:18px}
+ .cards{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+}
+@media print{.sidebar,.topbar,.toolbar,.no-print,.sample-banner{display:none!important}.main{margin:0;width:100%;padding:0}}
 </style>
 </head>
 <body>
@@ -120,6 +300,56 @@ tr:last-child td{border-bottom:0}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const P={
+ dashboard:'<rect x="3.5" y="3.5" width="7" height="9" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="5.5" rx="1.6"/><rect x="13.5" y="12" width="7" height="8.5" rx="1.6"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.6"/>',
+ cpu:'<rect x="7" y="7" width="10" height="10" rx="2"/><rect x="10.2" y="10.2" width="3.6" height="3.6" rx="1"/><path d="M9.5 7V4M14.5 7V4M9.5 20v-3M14.5 20v-3M7 9.5H4M7 14.5H4M20 9.5h-3M20 14.5h-3"/>',
+ box:'<path d="M12 3.5 20 7.8v8.4L12 20.5 4 16.2V7.8Z"/><path d="M4 7.8 12 12l8-4.2M12 12v8.5"/>',
+ swap:'<path d="M4 8.5h13M13.5 4.5 17.5 8.5l-4 4M20 15.5H7M10.5 11.5l-4 4 4 4"/>',
+ users:'<circle cx="9" cy="8.2" r="3.4"/><path d="M3.2 19.5c.7-3.1 3-4.7 5.8-4.7s5.1 1.6 5.8 4.7M15.6 5.4a3.4 3.4 0 0 1 0 5.9M17.9 15c1.7.7 2.7 2.2 3.1 4.5"/>',
+ chart:'<path d="M4 4v15.5h16"/><path d="M8.5 16v-5M12.5 16V8M16.5 16v-8.5"/>',
+ list:'<path d="M8.5 6.5H20M8.5 12H20M8.5 17.5H20"/><path d="M4 6.5h.01M4 12h.01M4 17.5h.01" stroke-width="2.6"/>',
+ sliders:'<path d="M5 7.5h9M18 7.5h1M5 16.5h3M12 16.5h7"/><circle cx="16" cy="7.5" r="2.2"/><circle cx="10" cy="16.5" r="2.2"/>',
+ alert:'<path d="M12 4 21 19.5H3Z"/><path d="M12 10v4.2M12 17.2h.01" stroke-width="2.4"/>',
+ check:'<path d="m4.5 12.5 5 5L19.5 7"/>',
+ clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+ layers:'<path d="m12 3.8 8.5 4.4L12 12.6 3.5 8.2Z"/><path d="m4.3 12.8 7.7 4 7.7-4M4.3 16.6l7.7 4 7.7-4"/>',
+ wrench:'<path d="M14.8 6.2a4.4 4.4 0 0 1 5.7-4.2l-3 3 .8 2.6 2.6.8a4.4 4.4 0 0 1-5.7 3.9L7.4 20a2 2 0 0 1-2.9-2.9l7.7-7.8a4.4 4.4 0 0 1 2.6-3.1Z"/>',
+ qr:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.4"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.4"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.4"/><path d="M13.5 13.5h3v3h-3zM20 17.5v2.5h-2.5M16.8 20h.01" stroke-width="2.2"/>',
+ search:'<circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.6 15.6 4.6 4.6"/>',
+ download:'<path d="M12 4v11M7.5 11 12 15.5 16.5 11M4.5 19.5h15"/>',
+ logout:'<path d="M14.5 4.5H7a2.5 2.5 0 0 0-2.5 2.5v10A2.5 2.5 0 0 0 7 19.5h7.5M10.5 12h9.5M16.8 8.8 20 12l-3.2 3.2"/>',
+ shield:'<path d="M12 3.5 5 6v5.2c0 4.5 3 7.6 7 9.3 4-1.7 7-4.8 7-9.3V6Z"/><path d="m9 11.8 2.2 2.2 3.8-4"/>',
+ zap:'<path d="M13 2.8 4.8 13.5H11L9.8 21.2l8.4-10.7H12Z"/>',
+ calendar:'<rect x="4" y="5.5" width="16" height="15" rx="2.2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+ bot:'<rect x="4.5" y="8" width="15" height="10.5" rx="3"/><path d="M12 8V4.8M12 4.8h.01" stroke-width="2.6"/><circle cx="9.3" cy="13" r="1.15" fill="currentColor" stroke="none"/><circle cx="14.7" cy="13" r="1.15" fill="currentColor" stroke="none"/><path d="M9.8 16.2h4.4M4.5 12.5H2.8M21.2 12.5h-1.7"/>',
+ pin:'<path d="M12 20.5S5.5 15.6 5.5 10a6.5 6.5 0 0 1 13 0c0 5.6-6.5 10.5-6.5 10.5Z"/><circle cx="12" cy="10" r="2.3"/>',
+ file:'<path d="M7 3.5h6.5L18 8v12.5H7Z"/><path d="M13.5 3.5V8H18M10 13h5M10 16.5h5"/>',
+ info:'<circle cx="12" cy="12" r="8.8"/><path d="M12 11v5M12 7.8h.01" stroke-width="2.4"/>'
+};
+function icon(name,cls="ic"){return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name]||P.info}</svg>`;}
+function logoMark(cls="logo-mark"){return `<div class="${cls}">${icon("bot")}</div>`;}
+function initials(name){return String(name||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"?";}
+function stockBar(c){
+  const pct=(c.low_stock&&c.min_stock>0)?Math.min(100,Math.round(c.available_qty/c.min_stock*100))
+    :(c.total_qty>0?Math.round(c.available_qty/c.total_qty*100):0);
+  const cls=c.low_stock?"bar low":(pct>=50?"bar ok":"bar");
+  return `<div class="bar-cell"><div class="${cls}"><i style="width:${Math.max(pct,c.available_qty>0?4:0)}%"></i></div><span class="pct">${pct}%</span></div>`;
+}
+function catBadge(cat){
+  const map={controller:"navy",sensor:"teal",motor:"purple",battery:"amber",tool:"grey",cable:"grey",display:"navy",other:"grey"};
+  return `<span class="badge no-dot ${map[cat]||"grey"}">${esc(cat)}</span>`;
+}
+function duePill(i){
+  if(i.returned_at)return statusBadge(i.status)+(i.return_condition?` ${statusBadge(i.return_condition)}`:"");
+  const ms=new Date(i.due_at)-Date.now();
+  if(i.status==="overdue"||ms<0)return `<span class="badge red">overdue</span>`;
+  if(ms<86400000)return `<span class="badge amber">due soon</span>`;
+  return `<span class="badge navy">active</span>`;
+}
+function emptyState(title,sub,ic="box"){return `<div class="empty"><div class="empty-ic">${icon(ic)}</div><b>${esc(title)}</b>${esc(sub||"")}</div>`;}
+function panelHead(ic,title,sub,tone=""){return `<div class="panel-head"><div class="tile ${tone}">${icon(ic)}</div><div><h3>${title}</h3>${sub?`<p>${sub}</p>`:""}</div></div>`;}
+
 let token=localStorage.getItem("labkit_token")||"";
 let me=null, currentView="dashboard", pendingKitCode="";
 const pathMatch=location.pathname.match(/^\/k\/(.+)$/);
@@ -146,28 +376,66 @@ async function download(path,filename){
   }catch(e){toast(e.message,true);}
 }
 function fmtDate(iso){if(!iso)return"—";const d=new Date(iso);return d.toLocaleString("en-IN",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});}
-function statusBadge(s){const map={available:"green",issued:"navy",repair:"red",incomplete:"amber",active:"navy",overdue:"red",returned:"grey",good:"green",damaged:"red",missing:"amber"};return `<span class="badge ${map[s]||"grey"}">${esc(s)}</span>`;}
-function openModal(html,wide){const m=$("#modal");m.className="modal"+(wide?" wide":"");m.innerHTML=html;$("#modal-bg").style.display="flex";}
+function statusBadge(s){const map={available:"green",issued:"navy",repair:"red",incomplete:"amber",active:"navy",overdue:"red",returned:"grey",good:"green",damaged:"red",missing:"amber",admin:"purple",staff:"navy",intern:"teal",add:"green",issue:"navy",return:"teal",damage:"red",kit_create:"purple",admin_setup:"purple",stock_adjust:"amber",retire:"grey",workshop:"navy"};return `<span class="badge ${map[s]||"grey"}">${esc(String(s).replace(/_/g," "))}</span>`;}
+function openModal(html,wide){const m=$("#modal");m.className="modal"+(wide?" wide":"");m.innerHTML=`<button class="modal-close" onclick="closeModal()" aria-label="Close">✕</button>`+html;$("#modal-bg").style.display="flex";}
 function closeModal(){$("#modal-bg").style.display="none";$("#modal").innerHTML="";}
 $("#modal-bg").addEventListener("click",e=>{if(e.target.id==="modal-bg")closeModal();});
 
 /* ---------------- auth screens ---------------- */
+function authShell(inner){
+  return `
+  <div class="auth-wrap">
+    <section class="auth-brand">
+      <svg class="circuit" viewBox="0 0 560 380" fill="none" stroke="rgba(125,211,252,.55)" stroke-width="1.6" aria-hidden="true">
+        <path d="M20 330h150l40-55h120M60 380V275l45-45h95M330 275h120l45 45v60M200 230V150l50-50h140M450 320V210l-55-55"/>
+        <circle cx="20" cy="330" r="6" fill="#0b2340"/><circle cx="330" cy="275" r="6" fill="#0b2340"/>
+        <circle cx="390" cy="100" r="6" fill="#0b2340"/><circle cx="495" cy="320" r="6" fill="#0b2340"/>
+        <circle cx="200" cy="230" r="5" fill="#2dd4bf" stroke="none"/><circle cx="105" cy="230" r="5" fill="#38bdf8" stroke="none"/>
+        <rect x="238" y="128" width="52" height="52" rx="10"/><rect x="254" y="144" width="20" height="20" rx="5"/>
+      </svg>
+      <div class="brand-row">${logoMark()}<div><h2>Tarcin Lab Kit Manager</h2><p>Tarcin Robotics</p></div></div>
+      <div class="auth-hero">
+        <span class="eyebrow">${icon("zap")} Robotics lab operations</span>
+        <h1>Every kit. Every component.<br><span class="grad">Always accounted for.</span></h1>
+        <p>Track lab stock, issue QR-labelled kits, plan workshop packing and catch overdue returns — before they become a problem on workshop day.</p>
+        <ul class="auth-feats">
+          <li><span class="fic">${icon("qr")}</span><div><b>QR kit issue &amp; return</b><span>Scan a kit box to issue it. Double-issue is blocked by the system.</span></div></li>
+          <li><span class="fic">${icon("alert")}</span><div><b>Overdue &amp; low-stock alerts</b><span>See late returns and components running low, right on the dashboard.</span></div></li>
+          <li><span class="fic">${icon("calendar")}</span><div><b>Workshop packing lists</b><span>Per-team quantities, spares and shortage warnings, ready to print.</span></div></li>
+        </ul>
+      </div>
+      <p class="auth-foot-note">Built for the Tarcin Robotics lab team — embedded systems, robotics, IoT and AI training.</p>
+    </section>
+    <section class="auth-side"><div class="auth-card">${inner}</div></section>
+  </div>`;
+}
+function pwField(id,label,autocomplete,placeholder){
+  return `<label for="${id}">${label}</label>
+  <div class="pw-wrap"><input id="${id}" type="password" autocomplete="${autocomplete}" required placeholder="${placeholder}">
+  <button type="button" class="pw-toggle" data-pw="${id}">Show</button></div>`;
+}
+function wirePwToggles(){
+  document.querySelectorAll(".pw-toggle").forEach(b=>b.addEventListener("click",()=>{
+    const input=document.getElementById(b.dataset.pw);
+    const show=input.type==="password";input.type=show?"text":"password";b.textContent=show?"Hide":"Show";input.focus();
+  }));
+}
 function renderLogin(error=""){
-  $("#app").innerHTML=`
-  <div class="auth-wrap"><div class="auth-card">
-    <div class="auth-logo">T</div>
-    <h1>Tarcin Lab Kit Manager</h1>
-    <p class="sub">Lab components, QR kits, workshop packing and stock alerts — in one place.</p>
+  $("#app").innerHTML=authShell(`
+    <h1>Welcome back</h1>
+    <p class="sub">Sign in to manage lab kits, component stock and workshop packing.</p>
     <form id="login-form">
       <label for="email">Email</label>
       <input id="email" type="email" autocomplete="username" required placeholder="you@company.com">
       <label for="password">Password</label>
-      <input id="password" type="password" autocomplete="current-password" required placeholder="Enter your password">
+      <div class="pw-wrap"><input id="password" type="password" autocomplete="current-password" required placeholder="Enter your password">
+      <button type="button" class="pw-toggle" data-pw="password">Show</button></div>
       <div class="form-error" id="login-error" style="${error?"display:block":""}">${esc(error)}</div>
       <button class="btn" type="submit" id="login-btn">Log in</button>
     </form>
-    <p class="auth-foot">Staff access only. Contact your lab in-charge if you need an account.</p>
-  </div></div>`;
+    <p class="secure-note">${icon("shield")} Staff access only — accounts are created by the lab admin.</p>
+    <p class="auth-foot">Forgot your password? Contact your lab in-charge to reset it.</p>`);
+  wirePwToggles();
   $("#login-form").addEventListener("submit",async e=>{
     e.preventDefault();const btn=$("#login-btn");btn.disabled=true;btn.textContent="Logging in…";
     try{
@@ -178,21 +446,20 @@ function renderLogin(error=""){
   });
 }
 function renderChangePassword(forced){
-  $("#app").innerHTML=`
-  <div class="auth-wrap"><div class="auth-card">
-    <div class="auth-logo">T</div>
+  $("#app").innerHTML=authShell(`
     <h1>${forced?"Set your new password":"Change password"}</h1>
     <p class="sub">${forced?"You logged in with a temporary password. Set your own password to continue.":"Enter your current password and choose a new one."}</p>
     <form id="cp-form">
-      <label>Current password</label><input id="cp-current" type="password" autocomplete="current-password" required>
-      <label>New password</label><input id="cp-new" type="password" autocomplete="new-password" required placeholder="At least 8 characters, letters + numbers">
-      <label>Confirm new password</label><input id="cp-confirm" type="password" autocomplete="new-password" required>
+      ${pwField("cp-current","Current password","current-password","Your temporary / current password")}
+      ${pwField("cp-new","New password","new-password","At least 8 characters, letters + numbers")}
+      ${pwField("cp-confirm","Confirm new password","new-password","Repeat your new password")}
       <div class="form-error" id="cp-error"></div>
       <button class="btn" type="submit">Save new password</button>
     </form>
-    ${forced?`<p class="auth-foot">Signed in as ${esc(me.email)} · <a href="#" id="cp-logout">Log out</a></p>`:""}
-  </div></div>`;
+    ${forced?`<p class="auth-foot">Signed in as ${esc(me.email)} · <a href="#" id="cp-logout">Log out</a></p>`:`<p class="auth-foot"><a href="#" id="cp-back">Back to dashboard</a></p>`}`);
+  wirePwToggles();
   const lo=$("#cp-logout");if(lo)lo.addEventListener("click",e=>{e.preventDefault();logout();});
+  const back=$("#cp-back");if(back)back.addEventListener("click",e=>{e.preventDefault();renderShell();showView("settings");});
   $("#cp-form").addEventListener("submit",async e=>{
     e.preventDefault();const err=$("#cp-error");
     if($("#cp-new").value!==$("#cp-confirm").value){err.textContent="New passwords do not match.";err.style.display="block";return;}
@@ -204,9 +471,7 @@ function renderChangePassword(forced){
   });
 }
 function renderSetup(){
-  $("#app").innerHTML=`
-  <div class="auth-wrap"><div class="auth-card">
-    <div class="auth-logo">T</div>
+  $("#app").innerHTML=authShell(`
     <h1>Set up admin password</h1>
     <p class="sub">One-time setup for the lab admin account. Enter the setup token you were given and choose your own password.</p>
     <form id="setup-form">
@@ -215,15 +480,18 @@ function renderSetup(){
       <label for="setup-token">Setup token</label>
       <input id="setup-token" name="setup_token" type="password" autocomplete="off" required placeholder="Paste the one-time setup token">
       <label for="setup-password">New password</label>
-      <input id="setup-password" name="new_password" type="password" autocomplete="new-password" required placeholder="At least 8 characters, letters + numbers">
+      <div class="pw-wrap"><input id="setup-password" name="new_password" type="password" autocomplete="new-password" required placeholder="At least 8 characters, letters + numbers">
+      <button type="button" class="pw-toggle" data-pw="setup-password">Show</button></div>
       <label for="setup-confirm">Confirm new password</label>
-      <input id="setup-confirm" name="confirm_password" type="password" autocomplete="new-password" required placeholder="Repeat your new password">
+      <div class="pw-wrap"><input id="setup-confirm" name="confirm_password" type="password" autocomplete="new-password" required placeholder="Repeat your new password">
+      <button type="button" class="pw-toggle" data-pw="setup-confirm">Show</button></div>
       <div class="form-error" id="setup-error"></div>
-      <div class="alert-row grey" id="setup-success" style="display:none;margin-top:14px"></div>
+      <div class="success-box" id="setup-success"></div>
       <button class="btn" type="submit" id="setup-btn">Set admin password</button>
     </form>
-    <p class="auth-foot">This page works once, only while setup is enabled. After setup, sign in with your new password.</p>
-  </div></div>`;
+    <p class="secure-note">${icon("shield")} This page works once, only while setup is enabled.</p>
+    <p class="auth-foot">After setup, sign in with your new password.</p>`);
+  wirePwToggles();
   $("#setup-form").addEventListener("submit",async e=>{
     e.preventDefault();
     const err=$("#setup-error"),ok=$("#setup-success"),btn=$("#setup-btn");
@@ -237,7 +505,7 @@ function renderSetup(){
         email:$("#setup-email").value.trim(),
         setup_token:$("#setup-token").value.trim(),
         new_password:$("#setup-password").value}});
-      ok.innerHTML=`<span>✓</span><div><b>${esc(data.message)}</b><br><a href="/">Go to sign in</a></div>`;
+      ok.innerHTML=`<span>${icon("check")}</span><div><b>${esc(data.message)}</b><br><a href="/">Go to sign in</a></div>`;
       ok.style.display="flex";
       btn.textContent="Password set";
     }catch(ex){
@@ -260,105 +528,168 @@ function afterLogin(){
 
 /* ---------------- app shell ---------------- */
 const NAV=[
- ["dashboard","▦","Dashboard"],["components","⬢","Components"],["kits","▣","Kits & QR"],
- ["issues","⇄","Issue / Return"],["workshops","▤","Workshops"],["reports","⬇","Reports"],
- ["audit","☰","Audit Log"],["users","◉","Users"],["settings","⚙","Settings"]
+ ["dashboard","dashboard","Dashboard"],["components","cpu","Components"],["kits","box","Kits & QR"],
+ ["issues","swap","Issue / Return"],["workshops","calendar","Workshops"],["reports","chart","Reports"],
+ ["audit","list","Audit Log"],["users","users","Users"],["settings","sliders","Settings"]
 ];
+const PAGE_SUB={dashboard:"Lab inventory at a glance — alerts, kits and stock health.",
+ components:"Component stock, locations and low-stock status.",kits:"QR-labelled kits ready to issue, return or repair.",
+ issues:"Issue kits by QR scan or search, and track every return.",workshops:"Packing lists with per-team quantities and shortage checks.",
+ reports:"Download stock, issue-history and damage reports.",audit:"Append-only history of every stock change.",
+ users:"Team accounts and roles.",settings:"Your account and system status."};
 function canEdit(){return me.role==="admin"||me.role==="staff";}
 function renderShell(){
   const navItems=NAV.filter(([v])=>v!=="users"||me.role==="admin")
                     .filter(([v])=>v!=="audit"||canEdit());
   $("#app").innerHTML=`
   <div class="shell">
+    <div class="scrim" id="scrim"></div>
     <aside class="sidebar" id="sidebar">
-      <div class="brand"><div class="logo">T</div><h2>Tarcin Lab Kit Manager</h2><p>Robotics lab inventory</p></div>
-      <nav class="nav">${navItems.map(([v,icon,label])=>`<button data-view="${v}" class="${v===currentView?"active":""}"><span>${icon}</span>${label}<span class="count" id="nav-count-${v}" style="display:none"></span></button>`).join("")}</nav>
-      <div class="who"><b>${esc(me.name)}</b>${esc(me.email)} · ${esc(me.role)}<br><button id="logout-btn">Log out</button></div>
+      <div class="brand">${logoMark("logo-mark small")}<div><h2>Tarcin Lab Kit Manager</h2><p>Tarcin Robotics</p></div></div>
+      <nav class="nav"><div class="nav-label">Operations</div>${navItems.map(([v,ic,label])=>`<button data-view="${v}" class="${v===currentView?"active":""}">${icon(ic)}${label}<span class="count" id="nav-count-${v}" style="display:none"></span></button>`).join("")}</nav>
+      <div class="who">
+        <div class="who-row"><div class="avatar">${initials(me.name)}</div>
+        <div><b>${esc(me.name)}</b><span class="who-sub">${esc(me.email)}</span><br>${statusBadge(me.role)}</div></div>
+        <button id="logout-btn">${icon("logout")} Log out</button>
+      </div>
     </aside>
     <main class="main">
-      <div class="topbar"><button class="menu-btn" id="menu-btn">☰ Menu</button><h1 id="page-title">Dashboard</h1><div class="spacer"></div><div id="top-actions"></div></div>
-      <div id="view"><div class="panel"><div class="empty">Loading…</div></div></div>
+      <div class="topbar"><button class="menu-btn" id="menu-btn">${icon("list")} Menu</button>
+        <div><h1 id="page-title">Dashboard</h1><p class="page-sub" id="page-sub"></p></div>
+        <div class="spacer"></div><div id="top-actions"></div></div>
+      <div id="view"></div>
     </main>
   </div>`;
-  document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>{$("#sidebar").classList.remove("open");showView(b.dataset.view);}));
-  $("#menu-btn").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
+  const closeSide=()=>{$("#sidebar").classList.remove("open");$("#scrim").classList.remove("show");};
+  document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>{closeSide();showView(b.dataset.view);}));
+  $("#menu-btn").addEventListener("click",()=>{$("#sidebar").classList.add("open");$("#scrim").classList.add("show");});
+  $("#scrim").addEventListener("click",closeSide);
   $("#logout-btn").addEventListener("click",()=>logout());
 }
-function setTitle(t,actionsHtml=""){$("#page-title").textContent=t;$("#top-actions").innerHTML=actionsHtml;}
+function setTitle(t,actionsHtml=""){$("#page-title").textContent=t;const sub=$("#page-sub");if(sub)sub.textContent=PAGE_SUB[currentView]||"";$("#top-actions").innerHTML=actionsHtml;}
 function showView(view){
   currentView=view;
   document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
+  const viewEl=$("#view");
+  if(viewEl)viewEl.innerHTML=`<div class="skeleton"><div class="skel" style="height:118px"></div><div class="skel" style="height:280px"></div></div>`;
   const views={dashboard:viewDashboard,components:viewComponents,kits:viewKits,issues:viewIssues,
                workshops:viewWorkshops,reports:viewReports,audit:viewAudit,users:viewUsers,settings:viewSettings};
   (views[view]||viewDashboard)().catch(e=>{toast(e.message,true);});
 }
 function sampleBanner(show){
   if(!show)return"";
-  return `<div class="sample-banner"><b>Sample data is loaded</b> so you can try every feature (including one overdue kit and low-stock alerts). ${me.role==="admin"?`When you are ready, remove it from <b>Settings → Clear sample data</b> and import your real stock.`:`Ask an admin to clear it before entering real stock.`}</div>`;
+  return `<div class="sample-banner"><span class="aic">${icon("info")}</span><div><b>Sample data is loaded</b> so you can try every feature — including one overdue kit and low-stock alerts. ${me.role==="admin"?`When you are ready, remove it from <b>Settings → Clear sample data</b> and import your real stock.`:`Ask an admin to clear it before entering real stock.`}</div></div>`;
 }
 
 /* ---------------- dashboard ---------------- */
 async function viewDashboard(){
-  setTitle("Dashboard");
-  const d=await api("/api/dashboard");const t=d.totals;
-  const overdueCount=t.overdue;
+  setTitle("Dashboard",`<button class="btn secondary" onclick="showView('workshops')">${icon("calendar")} Plan workshop</button> <button class="btn" onclick="showView('issues')">${icon("swap")} Issue / return kit</button>`);
+  const [d,kitsData,compData]=await Promise.all([
+    api("/api/dashboard"),
+    api("/api/kits").catch(()=>({kits:[]})),
+    api("/api/components").catch(()=>({components:[]}))
+  ]);
+  const t=d.totals;
   const navCount=$("#nav-count-issues");
-  if(navCount){navCount.style.display=overdueCount?"":"none";navCount.textContent=overdueCount;}
+  if(navCount){navCount.style.display=t.overdue?"":"none";navCount.textContent=t.overdue;}
+  const stat=(cls,ic,num,lbl,cap)=>`<div class="stat ${cls}"><div class="tile">${icon(ic)}</div><div class="num">${num}</div><div class="lbl">${lbl}</div><div class="cap">${cap}</div></div>`;
+  const kits=kitsData.kits||[];
+  const byStatus={available:0,issued:0,repair:0,incomplete:0};
+  kits.forEach(k=>{if(byStatus[k.status]!==undefined)byStatus[k.status]++;});
+  const kitTotal=Math.max(kits.length,1);
+  const pctAvail=Math.round(byStatus.available/kitTotal*100);
+  const seg=(n,color,from)=>{const p=n/kitTotal*100;return p?`${color} ${from}% ${from+p}%`:null;};
+  let acc=0;const segs=[];
+  [["available","#14b8a6"],["issued","#2563eb"],["repair","#dc2626"],["incomplete","#f59e0b"]].forEach(([k,c])=>{
+    const p=byStatus[k]/kitTotal*100;if(p>0){segs.push(`${c} ${acc}% ${acc+p}%`);acc+=p;}
+  });
+  const donutBg=segs.length?`conic-gradient(${segs.join(",")})`:"#e2e8f0";
+  const health=[...(compData.components||[])]
+    .sort((a,b)=>((b.low_stock?1:0)-(a.low_stock?1:0))||((a.total_qty?a.available_qty/a.total_qty:1)-(b.total_qty?b.available_qty/b.total_qty:1)))
+    .slice(0,6);
   $("#view").innerHTML=`
   ${sampleBanner(d.sample_data_present)}
   <div class="cards">
-    <div class="stat"><div class="num">${t.kits_available}/${t.kits_total}</div><div class="lbl">Kits available</div></div>
-    <div class="stat navy"><div class="num">${t.available_units}</div><div class="lbl">Component units available</div></div>
-    <div class="stat navy"><div class="num">${t.issued_units}</div><div class="lbl">Units currently issued</div></div>
-    <div class="stat ${t.overdue?"red":""}"><div class="num">${t.overdue}</div><div class="lbl">Overdue issues</div></div>
-    <div class="stat ${t.low_stock?"amber":""}"><div class="num">${t.low_stock}</div><div class="lbl">Low-stock components</div></div>
-    <div class="stat ${t.kits_repair+t.kits_incomplete?"red":""}"><div class="num">${t.kits_repair+t.kits_incomplete}</div><div class="lbl">Kits in repair / incomplete</div></div>
+    ${stat("","box",`${t.kits_available}<span style="color:var(--slate-400);font-size:19px;font-weight:700"> / ${t.kits_total}</span>`,"Kits available","Ready to issue right now")}
+    ${stat("navy","cpu",t.available_units,"Component units available","Across all shelves")}
+    ${stat("navy","swap",t.issued_units,"Units currently issued","Out with students & teams")}
+    ${stat(t.overdue?"red":"","clock",t.overdue,"Overdue issues",t.overdue?"Needs follow-up today":"All returns on time")}
+    ${stat(t.low_stock?"amber":"","alert",t.low_stock,"Low-stock components",t.low_stock?"Reorder before next workshop":"Stock levels healthy")}
+    ${stat(t.kits_repair+t.kits_incomplete?"red":"","wrench",t.kits_repair+t.kits_incomplete,"Kits in repair / incomplete",t.kits_repair+t.kits_incomplete?"Not issuable until fixed":"All kits complete")}
   </div>
   <div class="grid2">
-    <div class="panel"><h3>Alerts</h3>
-      ${d.alerts.overdue.length?d.alerts.overdue.map(i=>`<div class="alert-row red"><span>⚠</span><div><b>${esc(i.kit_code||i.component_name)}</b> issued to <b>${esc(i.issued_to_name)}</b>${i.college?` (${esc(i.college)})`:""} was due ${fmtDate(i.due_at)}.</div></div>`).join(""):`<div class="alert-row grey"><span>✓</span><div>No overdue issues.</div></div>`}
-      ${d.alerts.low_stock.map(c=>`<div class="alert-row amber"><span>●</span><div><b>${esc(c.name)}</b> — only ${c.available_qty} available (minimum ${c.min_stock}) at ${esc(c.location||"—")}.</div></div>`).join("")}
-      ${d.alerts.kits_needing_attention.map(k=>`<div class="alert-row red"><span>⚠</span><div>Kit <b>${esc(k.kit_code)}</b> (${esc(k.name)}) is ${esc(k.status)}.</div></div>`).join("")}
+    <div class="panel">${panelHead("clock","Overdue returns","Kits past their return date — follow up first.","red")}
+      ${d.alerts.overdue.length?d.alerts.overdue.map(i=>`<div class="alert-row red"><span class="aic">${icon("alert")}</span><div><b>${esc(i.kit_code||i.component_name)}</b> issued to <b>${esc(i.issued_to_name)}</b>${i.college?` (${esc(i.college)})`:""}<br><span class="small">Was due ${fmtDate(i.due_at)}${i.issued_to_phone?` · ${esc(i.issued_to_phone)}`:""}</span></div></div>`).join("")
+        :`<div class="alert-row green"><span class="aic">${icon("check")}</span><div><b>No overdue issues.</b> Every issued kit is within its return date.</div></div>`}
+      ${d.alerts.kits_needing_attention.map(k=>`<div class="alert-row red"><span class="aic">${icon("wrench")}</span><div>Kit <b>${esc(k.kit_code)}</b> (${esc(k.name)}) is <b>${esc(k.status)}</b> and cannot be issued.</div></div>`).join("")}
     </div>
-    <div class="panel"><h3>Recent activity</h3>
-      ${d.recent_activity.length?d.recent_activity.map(a=>`<div class="alert-row grey"><span>•</span><div>${esc(a.note)}<div class="muted small">${fmtDate(a.created_at)} · by ${esc(a.done_by)}</div></div></div>`).join(""):`<div class="empty">No activity yet.</div>`}
+    <div class="panel">${panelHead("alert","Low stock","Components at or below their minimum level.","amber")}
+      ${d.alerts.low_stock.length?d.alerts.low_stock.map(c=>`<div class="alert-row amber"><span class="aic">${icon("alert")}</span><div><b>${esc(c.name)}</b> — only <b>${c.available_qty}</b> available (minimum ${c.min_stock})<br><span class="small">${esc(c.location||"Location not set")}</span></div></div>`).join("")
+        :`<div class="alert-row green"><span class="aic">${icon("check")}</span><div><b>Stock levels are healthy.</b> Nothing is below its minimum.</div></div>`}
     </div>
   </div>
-  <div class="panel"><h3>Quick actions</h3>
-    <div class="toolbar" style="margin:0">
-      <button class="btn" onclick="showView('issues')">Issue / return a kit</button>
-      <button class="btn secondary" onclick="showView('workshops')">Plan a workshop</button>
-      <button class="btn secondary" onclick="showView('kits')">Print QR labels</button>
-      <button class="btn secondary" onclick="download('/api/reports/stock.xlsx','stock-report.xlsx')">Download stock report</button>
+  <div class="grid-2-1">
+    <div class="panel">${panelHead("layers","Stock health","Lowest availability first — available vs total units.","blue")}
+      ${health.length?health.map(c=>`<div class="health-row"><div class="hr-top"><b>${esc(c.name)}${c.low_stock?' <span class="badge amber">low</span>':""}</b><span>${c.available_qty} / ${c.total_qty} available · ${esc(c.location||"—")}</span></div>${stockBar(c)}</div>`).join("")
+        :emptyState("No components yet","Add components to see stock health here.","cpu")}
     </div>
+    <div class="panel">${panelHead("box","Kit status","Where every kit stands right now.")}
+      <div class="donut-wrap">
+        <div class="donut" style="background:${donutBg}"><div class="donut-c"><b>${pctAvail}%</b><span>available</span></div></div>
+        <ul class="legend">
+          <li><span class="dot" style="background:#14b8a6"></span>Available<b>${byStatus.available}</b></li>
+          <li><span class="dot" style="background:#2563eb"></span>Issued<b>${byStatus.issued}</b></li>
+          <li><span class="dot" style="background:#dc2626"></span>In repair<b>${byStatus.repair}</b></li>
+          <li><span class="dot" style="background:#f59e0b"></span>Incomplete<b>${byStatus.incomplete}</b></li>
+        </ul>
+      </div>
+      <div class="toolbar" style="margin:18px 0 0">
+        <button class="btn small secondary" onclick="showView('kits')">${icon("qr")} Kits & QR labels</button>
+        <button class="btn small secondary" onclick="download('/api/reports/stock.xlsx','stock-report.xlsx')">${icon("download")} Stock report</button>
+      </div>
+    </div>
+  </div>
+  <div class="panel">${panelHead("list","Recent activity","Latest stock movements, newest first.","blue")}
+    ${d.recent_activity.length?`<div class="timeline">${d.recent_activity.slice(0,8).map(a=>`<div class="tl-item">${esc(a.note)}<div class="tl-meta">${fmtDate(a.created_at)} · by ${esc(a.done_by)}</div></div>`).join("")}</div>`
+      :emptyState("No activity yet","Issues, returns and stock changes will appear here.","list")}
   </div>`;
 }
 
 /* ---------------- components ---------------- */
 let compCache=[];
 async function viewComponents(){
-  setTitle("Components",canEdit()?`<button class="btn secondary" id="tpl-btn">Excel template</button> <button class="btn secondary" id="import-btn">Import Excel</button> <button class="btn" id="add-comp-btn">+ Add component</button>`:"");
+  setTitle("Components",canEdit()?`<button class="btn secondary" id="tpl-btn">${icon("download")} Excel template</button> <button class="btn secondary" id="import-btn">${icon("file")} Import Excel</button> <button class="btn" id="add-comp-btn">+ Add component</button>`:"");
   const data=await api("/api/components");compCache=data.components;
+  const totalUnits=compCache.reduce((a,c)=>a+c.total_qty,0);
+  const availUnits=compCache.reduce((a,c)=>a+c.available_qty,0);
+  const lowCount=compCache.filter(c=>c.low_stock).length;
   $("#view").innerHTML=`
+  <div class="chips">
+    <span class="chip"><b>${compCache.length}</b> component types</span>
+    <span class="chip"><b>${availUnits}</b> of ${totalUnits} units available</span>
+    ${lowCount?`<span class="chip warn">${icon("alert")} <b>${lowCount}</b> low on stock</span>`:`<span class="chip">Stock levels healthy</span>`}
+  </div>
   <div class="toolbar">
-    <input class="grow" id="comp-search" placeholder="Search components…">
+    <div class="search-wrap">${icon("search")}<input id="comp-search" placeholder="Search components…"></div>
     <select id="comp-cat"><option value="">All categories</option>${data.categories.map(c=>`<option>${c}</option>`).join("")}</select>
   </div>
-  <div class="panel"><div class="table-wrap"><table>
-    <thead><tr><th>Component</th><th>Category</th><th>Location</th><th>Total</th><th>Issued</th><th>Repair</th><th>Missing</th><th>Available</th><th>Status</th>${canEdit()?"<th></th>":""}</tr></thead>
+  <div class="panel" style="padding:10px 14px"><div class="table-wrap"><table>
+    <thead><tr><th>Component</th><th>Category</th><th>Location</th><th style="min-width:150px">Stock level</th><th>Total</th><th>Issued</th><th>Repair / Missing</th><th>Available</th><th>Status</th>${canEdit()?"<th></th>":""}</tr></thead>
     <tbody id="comp-rows"></tbody></table></div></div>`;
   const draw=()=>{
     const q=$("#comp-search").value.toLowerCase(),cat=$("#comp-cat").value;
     const rows=compCache.filter(c=>(!q||c.name.toLowerCase().includes(q))&&(!cat||c.category===cat));
-    $("#comp-rows").innerHTML=rows.length?rows.map(c=>`<tr>
-      <td><b>${esc(c.name)}</b>${c.is_sample?' <span class="badge amber">sample</span>':""}</td>
-      <td>${esc(c.category)}</td><td>${esc(c.location||"—")}</td><td>${c.total_qty}</td>
-      <td>${c.issued_qty}</td><td>${c.repair_qty}</td><td>${c.missing_qty}</td>
-      <td><b>${c.available_qty}</b></td>
+    $("#comp-rows").innerHTML=rows.length?rows.map(c=>`<tr class="${c.low_stock?"row-low":""}">
+      <td style="min-width:152px"><b>${esc(c.name)}</b>${c.is_sample?' <span class="badge amber no-dot">sample</span>':""}${c.notes&&!c.notes.startsWith("Sample data")?`<div class="muted small">${esc(c.notes)}</div>`:""}</td>
+      <td>${catBadge(c.category)}</td>
+      <td style="white-space:nowrap"><span class="muted">${icon("pin")}</span> ${esc(c.location||"—")}</td>
+      <td>${stockBar(c)}</td>
+      <td>${c.total_qty}</td><td>${c.issued_qty}</td><td>${c.repair_qty} / ${c.missing_qty}</td>
+      <td><b style="font-size:16px;color:${c.low_stock?"var(--amber)":"var(--navy-900)"}">${c.available_qty}</b><div class="muted small">min ${c.min_stock}</div></td>
       <td>${c.low_stock?'<span class="badge amber">Low stock</span>':'<span class="badge green">OK</span>'}</td>
       ${canEdit()?`<td style="white-space:nowrap"><button class="btn small secondary" onclick="editComponent('${c.id}')">Edit</button>
       ${me.role==="admin"?`<button class="btn small secondary" onclick="deleteComponent('${c.id}')">Retire</button>`:""}</td>`:""}
-    </tr>`).join(""):`<tr><td colspan="10"><div class="empty">No components match.</div></td></tr>`;
+    </tr>`).join(""):`<tr><td colspan="10">${emptyState("No components match","Try a different search or category.","cpu")}</td></tr>`;
   };
   draw();
   $("#comp-search").addEventListener("input",draw);
@@ -426,26 +757,50 @@ function importForm(){
 /* ---------------- kits ---------------- */
 let kitCache=[];
 async function viewKits(){
-  setTitle("Kits & QR labels",`<button class="btn secondary" id="labels-btn">⬇ Print all QR labels (PDF)</button> ${canEdit()?`<button class="btn" id="add-kit-btn">+ Create kit</button>`:""}`);
+  setTitle("Kits & QR labels",`<button class="btn secondary" id="labels-btn">${icon("qr")} Print all QR labels (PDF)</button> ${canEdit()?`<button class="btn" id="add-kit-btn">+ Create kit</button>`:""}`);
   const data=await api("/api/kits");kitCache=data.kits;
-  $("#view").innerHTML=data.kits.length?`<div class="kit-grid">${data.kits.map(k=>`
+  const counts={available:0,issued:0,repair:0,incomplete:0};
+  kitCache.forEach(k=>{if(counts[k.status]!==undefined)counts[k.status]++;});
+  $("#view").innerHTML=`
+  <div class="chips">
+    <span class="chip"><b>${kitCache.length}</b> kits total</span>
+    <span class="chip"><b>${counts.available}</b> available</span>
+    <span class="chip"><b>${counts.issued}</b> issued</span>
+    ${counts.repair+counts.incomplete?`<span class="chip warn">${icon("wrench")} <b>${counts.repair+counts.incomplete}</b> need attention</span>`:""}
+  </div>`+(data.kits.length?`<div class="kit-grid">${data.kits.map(k=>`
     <div class="kit-card">
-      <div style="display:flex;justify-content:space-between;align-items:start;gap:8px">
-        <div><div class="code">${esc(k.kit_code)}</div><div class="name">${esc(k.name)}${k.is_sample?' <span class="badge amber">sample</span>':""}</div></div>
-        ${statusBadge(k.status)}${k.overdue?' <span class="badge red">overdue</span>':""}
+      <div class="kit-top">
+        <div class="code">${esc(k.kit_code)}</div>
+        <div class="name">${esc(k.name)}</div>
+        <div class="kit-badges">${statusBadge(k.status)}${k.overdue?' <span class="badge red">overdue</span>':""}${k.is_sample?' <span class="badge amber no-dot">sample</span>':""}</div>
       </div>
-      <div class="muted small">${esc(k.location||"")}${k.issued_to?` · Issued to <b>${esc(k.issued_to)}</b>, due ${fmtDate(k.due_at)}`:""}</div>
-      <ul>${k.items.map(i=>`<li>${i.quantity} × ${esc(i.component_name)}</li>`).join("")}</ul>
-      <div class="actions">
-        ${k.status==="available"?`<button class="btn small" onclick="issueForm('${esc(k.kit_code)}')">Issue</button>`:""}
-        ${k.status==="issued"?`<button class="btn small" onclick="returnForm('${k.active_issue_id}','${esc(k.kit_code)}')">Return</button>`:""}
-        ${k.status==="repair"&&canEdit()?`<button class="btn small" onclick="kitAction('${k.id}','repair-complete')">Mark repaired</button>`:""}
-        ${k.status==="incomplete"&&canEdit()?`<button class="btn small" onclick="kitAction('${k.id}','resolve-incomplete')">Items replaced</button>`:""}
-        <button class="btn small secondary" onclick="showQr('${k.id}','${esc(k.kit_code)}')">QR code</button>
-        ${me.role==="admin"&&k.status!=="issued"?`<button class="btn small secondary" onclick="retireKit('${k.id}','${esc(k.kit_code)}')">Retire</button>`:""}
+      <div class="kit-body">
+        <div class="kit-meta">
+          <img class="kit-qr-thumb" data-qr="${k.id}" alt="QR code for ${esc(k.kit_code)}">
+          <div class="small">
+            <div class="muted">${icon("pin")} ${esc(k.location||"Location not set")}</div>
+            ${k.issued_to?`<div style="margin-top:5px">Issued to <b>${esc(k.issued_to)}</b><br><span class="muted">Due ${fmtDate(k.due_at)}</span></div>`
+              :`<div class="muted" style="margin-top:5px">Scan the QR label to issue or return this kit.</div>`}
+          </div>
+        </div>
+        <ul style="margin-top:12px">${k.items.map(i=>`<li><span>${esc(i.component_name)}</span><span class="qty-chip">× ${i.quantity}</span></li>`).join("")}</ul>
+        <div class="actions">
+          ${k.status==="available"?`<button class="btn small" onclick="issueForm('${esc(k.kit_code)}')">${icon("swap")} Issue</button>`:""}
+          ${k.status==="issued"?`<button class="btn small" onclick="returnForm('${k.active_issue_id}','${esc(k.kit_code)}')">Return</button>`:""}
+          ${k.status==="repair"&&canEdit()?`<button class="btn small" onclick="kitAction('${k.id}','repair-complete')">Mark repaired</button>`:""}
+          ${k.status==="incomplete"&&canEdit()?`<button class="btn small" onclick="kitAction('${k.id}','resolve-incomplete')">Items replaced</button>`:""}
+          <button class="btn small secondary" onclick="showQr('${k.id}','${esc(k.kit_code)}')">${icon("qr")} QR code</button>
+          ${me.role==="admin"&&k.status!=="issued"?`<button class="btn small secondary" onclick="retireKit('${k.id}','${esc(k.kit_code)}')">Retire</button>`:""}
+        </div>
       </div>
     </div>`).join("")}</div>`
-  :`<div class="panel"><div class="empty">No kits yet. ${canEdit()?"Create your first kit.":""}</div></div>`;
+  :`<div class="panel">${emptyState("No kits yet",canEdit()?"Create your first kit and print its QR label.":"Kits created by staff will appear here.","box")}</div>`);
+  document.querySelectorAll("[data-qr]").forEach(async img=>{
+    try{
+      const res=await fetch(`/api/kits/${img.dataset.qr}/qr.png`,{headers:{Authorization:"Bearer "+token}});
+      if(res.ok)img.src=URL.createObjectURL(await res.blob());
+    }catch(e){/* QR preview is decorative; QR button still works */}
+  });
   $("#labels-btn").addEventListener("click",()=>download("/api/kits/labels.pdf","kit-qr-labels.pdf"));
   const add=$("#add-kit-btn");if(add)add.addEventListener("click",kitForm);
 }
@@ -511,16 +866,23 @@ async function openKitAction(code){
 async function viewIssues(){
   setTitle("Issue / Return",`<button class="btn" id="issue-btn">+ New issue</button>`);
   $("#view").innerHTML=`
-  <div class="panel"><h3>Scan or search a kit</h3>
+  <div class="workflow">
+    <div class="wf-step"><span class="n">1</span><div><b>Scan or search</b><span>Phone camera on the kit QR label, or type the kit code.</span></div></div>
+    <div class="wf-step"><span class="n">2</span><div><b>Verify the kit</b><span>Available kits open the issue form; issued kits open return.</span></div></div>
+    <div class="wf-step"><span class="n">3</span><div><b>Issue with a due date</b><span>Name, college, team and return date are recorded.</span></div></div>
+    <div class="wf-step"><span class="n">4</span><div><b>Return &amp; check condition</b><span>Good goes back to stock; damaged goes to repair.</span></div></div>
+  </div>
+  <div class="panel">${panelHead("qr","Scan or search a kit","Scanning a QR label with a phone camera opens this screen automatically.")}
     <form id="kit-search" class="toolbar" style="margin:0">
-      <input class="grow" id="kit-code-input" placeholder="Kit code, e.g. TRC-KIT-001 (or scan the QR label with your phone camera)">
+      <div class="search-wrap">${icon("search")}<input id="kit-code-input" placeholder="Kit code, e.g. TRC-KIT-001"></div>
       <button class="btn" type="submit">Open kit</button>
     </form>
   </div>
   <div class="toolbar">
     <select id="issue-filter"><option value="active">Currently issued</option><option value="overdue">Overdue only</option><option value="returned">Returned</option><option value="all">All history</option></select>
+    <span class="chip" id="issue-count" style="display:none"></span>
   </div>
-  <div class="panel"><div class="table-wrap"><table>
+  <div class="panel" style="padding:10px 14px"><div class="table-wrap"><table>
     <thead><tr><th>Item</th><th>Issued to</th><th>College / Team</th><th>Issued</th><th>Due</th><th>Status</th><th></th></tr></thead>
     <tbody id="issue-rows"><tr><td colspan="7"><div class="empty">Loading…</div></td></tr></tbody>
   </table></div></div>`;
@@ -528,15 +890,19 @@ async function viewIssues(){
   $("#kit-search").addEventListener("submit",e=>{e.preventDefault();const code=$("#kit-code-input").value.trim().toUpperCase();if(code)openKitAction(code);});
   const draw=async()=>{
     const data=await api("/api/issues?status="+$("#issue-filter").value);
-    $("#issue-rows").innerHTML=data.issues.length?data.issues.map(i=>`<tr>
-      <td><b>${esc(i.kit_code||i.component_name)}</b>${i.kit_name?`<div class="muted small">${esc(i.kit_name)}</div>`:`<div class="muted small">Qty ${i.quantity}</div>`}${i.is_sample?' <span class="badge amber">sample</span>':""}</td>
-      <td>${esc(i.issued_to_name)}${i.issued_to_phone?`<div class="muted small">${esc(i.issued_to_phone)}</div>`:""}</td>
+    const overdue=data.issues.filter(i=>!i.returned_at&&new Date(i.due_at)<new Date()).length;
+    const chip=$("#issue-count");
+    chip.style.display="";chip.className="chip"+(overdue?" warn":"");
+    chip.innerHTML=`<b>${data.issues.length}</b> record${data.issues.length===1?"":"s"}${overdue?` · <b>${overdue}</b> overdue`:""}`;
+    $("#issue-rows").innerHTML=data.issues.length?data.issues.map(i=>`<tr class="${!i.returned_at&&new Date(i.due_at)<new Date()?"row-short":""}">
+      <td><b>${esc(i.kit_code||i.component_name)}</b>${i.kit_name?`<div class="muted small">${esc(i.kit_name)}</div>`:`<div class="muted small">Qty ${i.quantity}</div>`}${i.is_sample?' <span class="badge amber no-dot">sample</span>':""}</td>
+      <td><div style="display:flex;gap:10px;align-items:center"><span class="avatar sm">${initials(i.issued_to_name)}</span><span>${esc(i.issued_to_name)}${i.issued_to_phone?`<div class="muted small">${esc(i.issued_to_phone)}</div>`:""}</span></div></td>
       <td>${esc(i.college||"—")}${i.team?`<div class="muted small">${esc(i.team)}</div>`:""}</td>
       <td>${fmtDate(i.issued_at)}<div class="muted small">by ${esc(i.issued_by)}</div></td>
       <td>${fmtDate(i.due_at)}</td>
-      <td>${statusBadge(i.status)}${i.return_condition?` ${statusBadge(i.return_condition)}`:""}</td>
-      <td>${!i.returned_at?`<button class="btn small" onclick="returnForm('${i.id}','${esc(i.kit_code||i.component_name)}')">Return</button>`:""}</td>
-    </tr>`).join(""):`<tr><td colspan="7"><div class="empty">No records.</div></td></tr>`;
+      <td>${duePill(i)}</td>
+      <td>${!i.returned_at?`<button class="btn small" onclick="returnForm('${i.id}','${esc(i.kit_code||i.component_name)}')">Return</button>`:`<span class="muted small">${fmtDate(i.returned_at)}</span>`}</td>
+    </tr>`).join(""):`<tr><td colspan="7">${emptyState("No records","Nothing matches this filter yet.","swap")}</td></tr>`;
   };
   $("#issue-filter").addEventListener("change",draw);
   await draw();
@@ -546,7 +912,7 @@ async function issueForm(kitCode){
   kitCache=kitsData.kits;compCache=compData.components;
   const tomorrow=new Date(Date.now()+86400000);tomorrow.setHours(17,0,0,0);
   const dueLocal=new Date(tomorrow.getTime()-tomorrow.getTimezoneOffset()*60000).toISOString().slice(0,16);
-  openModal(`<h3>Issue ${kitCode?esc(kitCode):"kit / component"}</h3>
+  openModal(`<h3>Issue ${kitCode?esc(kitCode):"kit / component"}</h3><p class="modal-sub">The system checks availability before issuing — an already-issued kit cannot be issued twice.</p>
   <form id="issue-form">
     <label>What is being issued?</label>
     <select id="if-what">
@@ -560,6 +926,7 @@ async function issueForm(kitCode){
     <div><label>Team</label><input id="if-team"></div></div>
     <label>Purpose</label><input id="if-purpose" placeholder="e.g. Robotics workshop practice">
     <label>Return due date & time *</label><input id="if-due" type="datetime-local" required value="${dueLocal}">
+    <div class="block-error" id="if-error"></div>
     <div class="actions"><button type="button" class="btn secondary" onclick="closeModal()">Cancel</button>
     <button class="btn" type="submit">Issue now</button></div>
   </form>`);
@@ -576,7 +943,11 @@ async function issueForm(kitCode){
     try{
       const r=await api("/api/issues",{method:"POST",body});
       closeModal();toast(r.message);showView(currentView==="kits"?"kits":"issues");
-    }catch(ex){toast(ex.message,true);}
+    }catch(ex){
+      const box=$("#if-error");
+      if(box){box.innerHTML=`<span>${icon("alert")}</span><div><b>Issue blocked.</b><br>${esc(ex.message)}</div>`;box.classList.add("show");box.scrollIntoView({behavior:"smooth",block:"center"});}
+      toast(ex.message,true);
+    }
   });
 }
 function returnForm(issueId,label){
@@ -605,25 +976,33 @@ function returnForm(issueId,label){
 async function viewWorkshops(){
   setTitle("Workshops",canEdit()?`<button class="btn" id="add-ws-btn">+ Plan workshop</button>`:"");
   const data=await api("/api/workshops");
-  $("#view").innerHTML=data.workshops.length?data.workshops.map(w=>`
+  $("#view").innerHTML=data.workshops.length?data.workshops.map(w=>{
+    const need=w.items.reduce((a,i)=>a+i.total_needed,0);
+    const packed=w.items.reduce((a,i)=>a+Math.min(i.packed_qty,i.total_needed),0);
+    const pct=need?Math.round(packed/need*100):0;
+    return `
   <div class="panel">
-    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:start">
-      <div><h3 style="margin:0">${esc(w.college)} — ${esc(w.topic)}</h3>
-      <div class="muted small">${esc(w.workshop_date)} · ${w.students} students · ${w.teams} teams of ${w.team_size} · spare ${w.spare_percent}%</div></div>
+    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start">
+      <div><h3 style="font-size:19px">${esc(w.college)} — ${esc(w.topic)}</h3>
+      <div class="muted small" style="margin-top:3px">${icon("calendar")} ${esc(w.workshop_date)} · ${w.students} students · ${w.teams} teams of ${w.team_size} · spare ${w.spare_percent}%</div></div>
       ${w.ready?'<span class="badge green">Stock ready</span>':'<span class="badge red">Shortage — see below</span>'}
     </div>
-    ${w.shortages.length?`<div style="margin-top:12px">${w.shortages.map(s=>`<div class="alert-row red"><span>⚠</span><div><b>${esc(s.component_name)}</b>: need ${s.total_needed}, only ${s.available_qty} available — <b>short by ${s.shortage}</b>.</div></div>`).join("")}</div>`:""}
-    <div class="table-wrap" style="margin-top:10px"><table>
-      <thead><tr><th>Component</th><th>Location</th><th>Per team</th><th>Required</th><th>Spare</th><th>Total needed</th><th>Available</th><th>Packed</th></tr></thead>
-      <tbody>${w.items.map(i=>`<tr><td><b>${esc(i.component_name)}</b></td><td>${esc(i.location||"—")}</td><td>${i.per_team_qty}</td><td>${i.required_qty}</td><td>${i.spare_qty}</td><td><b>${i.total_needed}</b></td><td>${i.available_qty}${i.shortage?` <span class="badge red">-${i.shortage}</span>`:""}</td>
-      <td><input type="number" min="0" value="${i.packed_qty}" style="width:76px;padding:6px 8px" onchange="savePacked('${w.id}','${i.item_id}',this.value)"></td></tr>`).join("")}</tbody>
-    </table></div>
-    <div class="toolbar" style="margin:14px 0 0">
-      <button class="btn small secondary" onclick="download('/api/workshops/${w.id}/packing.pdf','packing-checklist.pdf')">⬇ Packing checklist (PDF)</button>
-      <button class="btn small secondary" onclick="download('/api/workshops/${w.id}/packing.xlsx','packing-checklist.xlsx')">⬇ Packing list (Excel)</button>
+    <div class="progress-wrap">
+      <div class="progress-top"><span>Packing progress</span><span>${packed} / ${need} units packed · ${pct}%</span></div>
+      <div class="bar ${pct===100?"ok":""}" style="height:10px"><i style="width:${pct}%"></i></div>
     </div>
-  </div>`).join("")
-  :`<div class="panel"><div class="empty">No workshops planned yet.${canEdit()?" Plan one to generate a packing list with shortage checks.":""}</div></div>`;
+    ${w.shortages.length?`<div style="margin-top:14px">${w.shortages.map(s=>`<div class="alert-row red"><span class="aic">${icon("alert")}</span><div><b>${esc(s.component_name)}</b>: need ${s.total_needed}, only ${s.available_qty} available — <b>short by ${s.shortage}</b>. Arrange extra stock before the workshop.</div></div>`).join("")}</div>`:""}
+    <div class="table-wrap" style="margin-top:12px"><table>
+      <thead><tr><th>Component</th><th>Location</th><th>Per team</th><th>Required</th><th>Spare</th><th>Total needed</th><th>Available</th><th>Packed</th></tr></thead>
+      <tbody>${w.items.map(i=>`<tr class="${i.shortage?"row-short":""}"><td><b>${esc(i.component_name)}</b></td><td>${esc(i.location||"—")}</td><td>${i.per_team_qty}</td><td>${i.required_qty}</td><td>${i.spare_qty}</td><td><b>${i.total_needed}</b></td><td>${i.available_qty}${i.shortage?` <span class="badge red no-dot">-${i.shortage}</span>`:""}</td>
+      <td><input type="number" min="0" value="${i.packed_qty}" style="width:80px;padding:7px 9px" onchange="savePacked('${w.id}','${i.item_id}',this.value)"></td></tr>`).join("")}</tbody>
+    </table></div>
+    <div class="toolbar" style="margin:16px 0 0">
+      <button class="btn small" onclick="download('/api/workshops/${w.id}/packing.pdf','packing-checklist.pdf')">${icon("download")} Packing checklist (PDF)</button>
+      <button class="btn small secondary" onclick="download('/api/workshops/${w.id}/packing.xlsx','packing-checklist.xlsx')">${icon("download")} Packing list (Excel)</button>
+    </div>
+  </div>`;}).join("")
+  :`<div class="panel">${emptyState("No workshops planned yet",canEdit()?"Plan one to generate a packing list with shortage checks.":"Workshops planned by staff will appear here.","calendar")}</div>`;
   const add=$("#add-ws-btn");if(add)add.addEventListener("click",workshopForm);
 }
 async function savePacked(workshopId,itemId,value){
@@ -672,26 +1051,26 @@ async function workshopForm(){
 async function viewReports(){
   setTitle("Reports");
   const reports=[
-    ["stock","Stock report","Every component: total, issued, repair, missing, available and low-stock status."],
-    ["issues","Issue & return history","Who took what, when it is due, when it came back and in what condition."],
-    ["damage","Damage & repair report","Damaged, missing and repaired items with dates and who recorded them."]
+    ["stock","cpu","Stock report","Every component: total, issued, repair, missing, available and low-stock status."],
+    ["issues","swap","Issue & return history","Who took what, when it is due, when it came back and in what condition."],
+    ["damage","wrench","Damage & repair report","Damaged, missing and repaired items with dates and who recorded them."]
   ];
-  $("#view").innerHTML=`<div class="grid2">${reports.map(([kind,title,desc])=>`
-    <div class="panel"><h3>${title}</h3><p class="muted" style="margin-bottom:14px">${desc}</p>
+  $("#view").innerHTML=`<div class="report-grid">${reports.map(([kind,ic,title,desc])=>`
+    <div class="report-card"><div class="tile">${icon(ic)}</div><h3>${title}</h3><p>${desc}</p>
       <div class="toolbar" style="margin:0">
-        <button class="btn small" onclick="download('/api/reports/${kind}.xlsx','${kind}-report.xlsx')">⬇ Excel</button>
-        <button class="btn small secondary" onclick="download('/api/reports/${kind}.pdf','${kind}-report.pdf')">⬇ PDF</button>
+        <button class="btn small" onclick="download('/api/reports/${kind}.xlsx','${kind}-report.xlsx')">${icon("download")} Excel</button>
+        <button class="btn small secondary" onclick="download('/api/reports/${kind}.pdf','${kind}-report.pdf')">${icon("download")} PDF</button>
       </div></div>`).join("")}
-    <div class="panel"><h3>Kit QR labels</h3><p class="muted" style="margin-bottom:14px">Printable QR labels for every kit box. Scan a label to issue or return that kit.</p>
-      <button class="btn small" onclick="download('/api/kits/labels.pdf','kit-qr-labels.pdf')">⬇ Labels (PDF)</button></div>
+    <div class="report-card"><div class="tile">${icon("qr")}</div><h3>Kit QR labels</h3><p>Printable QR labels for every kit box. Scan a label to issue or return that kit.</p>
+      <button class="btn small" onclick="download('/api/kits/labels.pdf','kit-qr-labels.pdf')">${icon("download")} Labels (PDF)</button></div>
   </div>`;
 }
 async function viewAudit(){
   setTitle("Audit Log");
   const data=await api("/api/audit?limit=200");
-  $("#view").innerHTML=`<div class="panel"><h3>Stock transactions <span class="sub">— append-only, every change with who and when</span></h3>
+  $("#view").innerHTML=`<div class="panel">${panelHead("shield","Stock transactions","Append-only — every change is recorded with who did it and when. Nothing is silently deleted.","blue")}
   <div class="table-wrap"><table><thead><tr><th>When</th><th>Type</th><th>Component / Kit</th><th>Qty</th><th>By</th><th>Note</th></tr></thead>
-  <tbody>${data.transactions.length?data.transactions.map(t=>`<tr><td style="white-space:nowrap">${fmtDate(t.created_at)}</td><td>${statusBadge(t.type)}</td><td>${esc(t.component_name||t.kit_code||"—")}</td><td>${t.quantity}</td><td>${esc(t.done_by)}</td><td>${esc(t.note)}</td></tr>`).join(""):`<tr><td colspan="6"><div class="empty">No transactions yet.</div></td></tr>`}</tbody></table></div></div>`;
+  <tbody>${data.transactions.length?data.transactions.map(t=>`<tr><td style="white-space:nowrap">${fmtDate(t.created_at)}</td><td>${statusBadge(t.type)}</td><td><b>${esc(t.component_name||t.kit_code||"—")}</b></td><td>${t.quantity}</td><td>${esc(t.done_by)}</td><td class="muted">${esc(t.note)}</td></tr>`).join(""):`<tr><td colspan="6">${emptyState("No transactions yet","Stock movements will be recorded here.","list")}</td></tr>`}</tbody></table></div></div>`;
 }
 function tempPassword(){
   const chars="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
@@ -701,9 +1080,9 @@ function tempPassword(){
 async function viewUsers(){
   setTitle("Users",`<button class="btn" id="add-user-btn">+ Add user</button>`);
   const data=await api("/api/users");
-  $("#view").innerHTML=`<div class="panel"><div class="table-wrap"><table>
+  $("#view").innerHTML=`<div class="panel">${panelHead("users","Team accounts","Admins manage everything, staff manage stock and kits, interns issue and return.")}<div class="table-wrap"><table>
     <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead>
-    <tbody>${data.users.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td>${statusBadge(u.role)}</td>
+    <tbody>${data.users.map(u=>`<tr><td><div style="display:flex;gap:11px;align-items:center"><span class="avatar sm">${initials(u.name)}</span><b>${esc(u.name)}</b></div></td><td>${esc(u.email)}</td><td>${statusBadge(u.role)}</td>
       <td>${u.must_change_password?'<span class="badge amber">Must change password</span>':'<span class="badge green">Active</span>'}</td>
       <td><button class="btn small secondary" onclick="resetUser('${u.id}','${esc(u.email)}')">Reset password</button></td></tr>`).join("")}</tbody>
   </table></div></div>`;
@@ -735,17 +1114,25 @@ async function viewSettings(){
   const health=await api("/api/health").catch(()=>({}));
   $("#view").innerHTML=`
   <div class="grid2">
-    <div class="panel"><h3>Your account</h3>
-      <p><b>${esc(me.name)}</b><br><span class="muted">${esc(me.email)} · ${esc(me.role)}</span></p>
-      <div class="toolbar" style="margin:14px 0 0"><button class="btn secondary" id="change-pw-btn">Change password</button></div>
+    <div class="panel">${panelHead("users","Your account","")}
+      <div style="display:flex;gap:14px;align-items:center">
+        <span class="avatar" style="width:54px;height:54px;font-size:18px">${initials(me.name)}</span>
+        <div><b style="font-size:17px;color:var(--navy-900)">${esc(me.name)}</b><br>
+        <span class="muted">${esc(me.email)}</span><br>${statusBadge(me.role)}</div>
+      </div>
+      <div class="toolbar" style="margin:18px 0 0"><button class="btn secondary" id="change-pw-btn">${icon("shield")} Change password</button></div>
     </div>
-    <div class="panel"><h3>System</h3>
-      <p class="muted">Database: <b>${health.persistent?"PostgreSQL (persistent)":"SQLite (demo — data can reset)"}</b><br>
-      Sample data: <b>${health.sample_data_present?"loaded":"not present"}</b></p>
-      ${me.role==="admin"&&health.sample_data_present?`<div class="toolbar" style="margin:14px 0 0"><button class="btn danger" id="clear-sample-btn">Clear sample data</button></div>
-      <p class="muted small" style="margin-top:8px">Removes sample components, kits and the sample overdue issue. Real records are never touched.</p>`:""}
+    <div class="panel">${panelHead("zap","System status","","blue")}
+      <div class="status-row"><span class="k">Database</span><b><span class="status-dot"></span>${health.persistent?"PostgreSQL (persistent)":"SQLite (demo — data can reset)"}</b></div>
+      <div class="status-row"><span class="k">Sample data</span><b>${health.sample_data_present?"Loaded":"Not present"}</b></div>
+      <div class="status-row"><span class="k">Signed in as</span><b>${esc(me.email)}</b></div>
     </div>
-  </div>`;
+  </div>
+  ${me.role==="admin"&&health.sample_data_present?`
+  <div class="panel danger-zone">${panelHead("alert","Clear sample data","Removes sample components, kits and the sample overdue issue. Real records are never touched.","red")}
+    <button class="btn danger" id="clear-sample-btn">Clear sample data</button>
+    <p class="muted small" style="margin-top:10px">Do this only after the mentor demo, before importing real company stock.</p>
+  </div>`:""}`;
   $("#change-pw-btn").addEventListener("click",()=>renderChangePassword(false));
   const clearBtn=$("#clear-sample-btn");
   if(clearBtn)clearBtn.addEventListener("click",async()=>{
