@@ -136,3 +136,53 @@ def make_kit_labels_pdf(kits: list) -> bytes:
              Spacer(1, 4 * mm), table]
     doc.build(story)
     return buf.getvalue()
+
+
+def make_issue_receipt_pdf(*, item, issued_to, phone, college, team, purpose,
+                           issued_at, due_at, issued_by, returned_at="",
+                           qr_png_bytes=None) -> bytes:
+    """Printable issue receipt: item, issued to, due date, kit QR."""
+    from reportlab.platypus import Image as RLImage
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=16 * mm, rightMargin=16 * mm,
+                            topMargin=16 * mm, bottomMargin=16 * mm,
+                            title="Tarcin Lab Kit Manager — Issue Receipt")
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle("ReceiptTitle", parent=styles["Title"],
+                                 textColor=colors.HexColor("#" + NAVY), fontSize=20)
+    label_style = ParagraphStyle("ReceiptLabel", parent=styles["Normal"],
+                                 textColor=colors.HexColor("#52677F"), fontSize=9,
+                                 leading=12)
+    value_style = ParagraphStyle("ReceiptValue", parent=styles["Normal"],
+                                 textColor=colors.HexColor("#16263F"), fontSize=11,
+                                 leading=14)
+    rows_data = [
+        ("Item", item), ("Issued to", issued_to), ("Phone", phone or "—"),
+        ("College / organisation", college or "—"), ("Team", team or "—"),
+        ("Purpose", purpose or "—"), ("Issued at", issued_at),
+        ("Return due", due_at), ("Issued by", issued_by or "—"),
+    ]
+    if returned_at:
+        rows_data.append(("Returned at", returned_at))
+    table = Table([[Paragraph(k.upper(), label_style),
+                    Paragraph(f"<b>{v}</b>", value_style)] for k, v in rows_data],
+                  colWidths=[52 * mm, 118 * mm])
+    table.setStyle(TableStyle([
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#B9CBD6")),
+        ("ROWBACKGROUNDS", (0, 0), (-1, -1), [colors.white, colors.HexColor("#EEF4F7")]),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ("LEFTPADDING", (0, 0), (-1, -1), 8), ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+    ]))
+    story = [Paragraph("Tarcin Lab Kit Manager", title_style),
+             Paragraph("Issue receipt — please return the item by the due date.",
+                       styles["Normal"]), Spacer(1, 6 * mm), table]
+    if qr_png_bytes:
+        story += [Spacer(1, 8 * mm),
+                  RLImage(io.BytesIO(qr_png_bytes), width=36 * mm, height=36 * mm),
+                  Paragraph("Scan this QR on the kit label to open issue / return.",
+                            label_style)]
+    story += [Spacer(1, 8 * mm),
+              Paragraph(f"Generated {_stamp()} · Tarcin Lab Kit Manager", label_style)]
+    doc.build(story)
+    return buf.getvalue()

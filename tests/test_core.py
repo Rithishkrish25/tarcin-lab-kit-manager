@@ -395,3 +395,101 @@ def test_admin_setup_flow():
         assert any(t["type"] == "admin_setup" for t in audit)
     finally:
         os.environ.pop("SETUP_TOKEN", None)
+
+
+# ------------------------------------------------------------------ API docs & live dashboard
+def test_api_docs_admin_only_and_matches_openapi():
+    # Unauthenticated and non-admin are rejected.
+    assert client.get("/api/api-docs").status_code == 401
+    assert client.get("/api/api-docs", headers=auth("staff")).status_code == 403
+    assert client.get("/api/api-docs", headers=auth("intern")).status_code == 403
+    r = client.get("/api/api-docs", headers=auth("admin"))
+    assert r.status_code == 200, r.text
+    data = r.json()
+    listed = {(e["method"], e["path"])
+              for g in data["groups"] for e in g["endpoints"]}
+    assert listed, "docs must list endpoints"
+    # Every listed endpoint really exists in the OpenAPI spec.
+    from backend.main import app as _app
+    spec_paths = _app.openapi()["paths"]
+    for method, path in listed:
+        assert path in spec_paths and method.lower() in spec_paths[path], (method, path)
+    # Key groups/endpoints present; setup endpoint never listed.
+    group_names = {g["name"] for g in data["groups"]}
+    assert {"Auth", "Components", "Kits", "Issue / Return",
+            "Workshops", "Reports", "Users"} <= group_names
+    assert ("POST", "/api/issues") in listed
+    assert ("GET", "/api/dashboard") in listed
+    assert all("setup" not in path for _, path in listed)
+    # No secrets in the docs payload.
+    blob = r.text
+    for secret in ("TempAdmin123", "AdminPass123", "test-secret-only",
+                   "SETUP_TOKEN", "DATABASE_URL"):
+        assert secret not in blob
+
+
+def test_public_openapi_pages_disabled():
+    for path in ("/docs", "/redoc", "/openapi.json"):
+        assert client.get(path).status_code == 404, path
+
+
+def test_dashboard_live_fields():
+    r = client.get("/api/dashboard", headers=auth("admin"))
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert data["live_poll_seconds"] == 5
+    assert data["generated_at"]
+    assert "kits_available" in data["totals"]
+
+
+def test_global_search_finds_component_kit_and_person():
+    r = client.get("/api/search", params={"q": "Servo"}, headers=auth("admin"))
+    assert r.status_code == 200, r.text
+    assert any(x["type"] == "component" for x in r.json()["results"])
+    r = client.get("/api/search", params={"q": "TRC-KIT"}, headers=auth("admin"))
+    assert any(x["type"] == "kit" for x in r.json()["results"])
+    assert client.get("/api/search", params={"q": "x"},
+                      headers=auth("admin")).json()["results"] == []
+    assert client.get("/api/search", params={"q": "Servo"}).status_code == 401
+
+
+def test_dashboard_charts_data():
+    data = client.get("/api/dashboard", headers=auth("admin")).json()
+    cats = data["charts"]["stock_by_category"]
+    assert cats and all("available" in c and "total" in c for c in cats)
+    days = data["charts"]["issues_last_7_days"]
+    assert len(days) == 7 and all("count" in d for d in days)
+
+
+def test_issue_receipt_pdf():
+    issues = client.get("/api/issues?status=all", headers=auth("admin")).json()["issues"]
+    assert issues
+    r = client.get(f"/api/issues/{issues[0]['id']}/receipt.pdf", headers=auth("admin"))
+    assert r.status_code == 200, r.text
+    assert r.headers["content-type"] == "application/pdf"
+    assert r.content[:4] == b"%PDF"
+    assert client.get("/api/issues/nope/receipt.pdf",
+                      headers=auth("admin")).status_code == 404
+
+
+def test_frontend_etag_and_gzip():
+    r = client.get("/")
+    assert r.status_code == 200 and r.headers.get("etag")
+    r2 = client.get("/", headers={"If-None-Match": r.headers["etag"]})
+    assert r2.status_code == 304
+    r3 = client.get("/", headers={"Accept-Encoding": "gzip"})
+    assert r3.headers.get("content-encoding") == "gzip"
+
+
+def test_reorder_report_and_audit_csv_and_kit_health():
+    r = client.get("/api/reports/reorder.xlsx", headers=auth("admin"))
+    assert r.status_code == 200 and r.content[:2] == b"PK"
+    r = client.get("/api/reports/reorder.pdf", headers=auth("admin"))
+    assert r.status_code == 200 and r.content[:4] == b"%PDF"
+    r = client.get("/api/audit/export.csv", headers=auth("staff"))
+    assert r.status_code == 200 and "Type" in r.text
+    assert client.get("/api/audit/export.csv",
+                      headers=auth("intern")).status_code == 403
+    kits = client.get("/api/kits", headers=auth("admin")).json()["kits"]
+    assert kits and "health" in kits[0]
+    assert "times_issued" in kits[0]["health"]

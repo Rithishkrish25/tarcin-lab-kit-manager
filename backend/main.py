@@ -9,6 +9,7 @@ Real backend-enforced rules (not frontend-only):
 - workshop packing shortage calculation, Excel import with row errors,
   Excel/PDF reports, QR kit labels
 """
+import hashlib
 import hmac
 import io
 import math
@@ -19,15 +20,16 @@ from pathlib import Path
 
 import qrcode
 from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func
-from sqlalchemy.orm import Session as DBSession
+from sqlalchemy.orm import Session as DBSession, joinedload, selectinload
 
 from .models import (CATEGORIES, IS_POSTGRES, Base, Component, Issue, Kit,
                      KitItem, Session, StockTransaction, User, Workshop,
                      WorkshopItem, engine, now)
-from .reports import make_excel, make_kit_labels_pdf, make_pdf
+from .reports import make_excel, make_issue_receipt_pdf, make_kit_labels_pdf, make_pdf
 from .security import (hash_password, make_token, parse_token,
                        validate_password_strength, verify_password)
 from .seed import seed_sample_data, seed_users
@@ -35,7 +37,14 @@ from .seed import seed_sample_data, seed_users
 BASE = Path(__file__).resolve().parent.parent
 FRONTEND = BASE / "frontend" / "index.html"
 
-app = FastAPI(title="Tarcin Lab Kit Manager", version="1.0.0")
+# Public Swagger/OpenAPI pages are disabled: this is a company tool.
+# Admins get a styled API reference inside the app (GET /api/api-docs),
+# generated from the same OpenAPI spec so it can never drift from reality.
+app = FastAPI(title="Tarcin Lab Kit Manager", version="1.0.0",
+              docs_url=None, redoc_url=None, openapi_url=None)
+# Compress JSON/HTML responses (the single-file frontend is ~150 KB raw,
+# ~52 KB gzipped). Vercel also compresses at the edge; this covers API JSON.
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 
 def init_db():
@@ -132,9 +141,15 @@ def user_dict(u: User) -> dict:
             "must_change_password": bool(u.must_change_password)}
 
 
-def kit_dict(db, kit: Kit) -> dict:
-    active = (db.query(Issue).filter(Issue.kit_id == kit.id,
-                                     Issue.returned_at.is_(None)).first())
+_NO_ACTIVE = object()
+
+
+def kit_dict(db, kit: Kit, active=None, health=None) -> dict:
+    if active is _NO_ACTIVE:
+        active = None
+    elif active is None:
+        active = (db.query(Issue).filter(Issue.kit_id == kit.id,
+                                         Issue.returned_at.is_(None)).first())
     return {
         "id": kit.id, "kit_code": kit.kit_code, "name": kit.name,
         "status": kit.status, "location": kit.location, "notes": kit.notes or "",
@@ -146,11 +161,13 @@ def kit_dict(db, kit: Kit) -> dict:
         "issued_to": active.issued_to_name if active else None,
         "due_at": iso(active.due_at) if active else None,
         "overdue": bool(active and aware(active.due_at) < now()),
+        "health": health or {"times_issued": 0, "last_return_condition": None,
+                             "repair_events": 0},
     }
 
 
-def issue_dict(db, issue: Issue) -> dict:
-    issued_by = db.get(User, issue.issued_by_id)
+def issue_dict(db, issue: Issue, issued_by_name=None) -> dict:
+    issued_by = None if issued_by_name is not None else db.get(User, issue.issued_by_id)
     return {
         "id": issue.id,
         "kit_id": issue.kit_id,
@@ -161,7 +178,7 @@ def issue_dict(db, issue: Issue) -> dict:
         "quantity": issue.quantity,
         "issued_to_name": issue.issued_to_name, "issued_to_phone": issue.issued_to_phone,
         "college": issue.college, "team": issue.team, "purpose": issue.purpose,
-        "issued_by": issued_by.name if issued_by else "",
+        "issued_by": issued_by_name if issued_by_name is not None else (issued_by.name if issued_by else ""),
         "issued_at": iso(issue.issued_at), "due_at": iso(issue.due_at),
         "returned_at": iso(issue.returned_at),
         "return_condition": issue.return_condition,
@@ -545,8 +562,33 @@ def next_kit_code(db) -> str:
 
 @app.get("/api/kits")
 def list_kits(user: User = Depends(get_current_user), db: DBSession = Depends(get_db)):
-    kits = db.query(Kit).filter(Kit.status != "retired").order_by(Kit.kit_code).all()
-    return {"kits": [kit_dict(db, k) for k in kits]}
+    kits = (db.query(Kit).options(selectinload(Kit.items).joinedload(KitItem.component))
+            .filter(Kit.status != "retired").order_by(Kit.kit_code).all())
+    active = {i.kit_id: i for i in db.query(Issue)
+              .filter(Issue.returned_at.is_(None), Issue.kit_id.isnot(None)).all()}
+    health = {k.id: {"times_issued": 0, "last_return_condition": None,
+                     "repair_events": 0} for k in kits}
+    for kit_id, count in (db.query(Issue.kit_id, func.count(Issue.id))
+                          .filter(Issue.kit_id.isnot(None))
+                          .group_by(Issue.kit_id).all()):
+        if kit_id in health:
+            health[kit_id]["times_issued"] = int(count)
+    for issue in (db.query(Issue).filter(Issue.kit_id.isnot(None),
+                                         Issue.returned_at.isnot(None))
+                  .order_by(Issue.returned_at.desc()).all()):
+        h = health.get(issue.kit_id)
+        if h and h["last_return_condition"] is None:
+            h["last_return_condition"] = issue.return_condition
+    for kit_id, count in (db.query(StockTransaction.kit_id,
+                                   func.count(StockTransaction.id))
+                          .filter(StockTransaction.kit_id.isnot(None),
+                                  StockTransaction.type.in_(
+                                      ["damage", "repair_start", "repair_done"]))
+                          .group_by(StockTransaction.kit_id).all()):
+        if kit_id in health:
+            health[kit_id]["repair_events"] = int(count)
+    return {"kits": [kit_dict(db, k, active.get(k.id) or _NO_ACTIVE,
+                              health.get(k.id)) for k in kits]}
 
 
 @app.post("/api/kits")
@@ -840,6 +882,67 @@ def return_issue(issue_id: str, body: ReturnIn, user: User = Depends(get_current
     return {"issue": issue_dict(db, issue), "message": message}
 
 
+# ---------------------------------------------------------------- search
+@app.get("/api/search")
+def global_search(q: str = "", user: User = Depends(get_current_user),
+                  db: DBSession = Depends(get_db)):
+    term = q.strip()
+    if len(term) < 2:
+        return {"results": []}
+    like = f"%{term}%"
+    results = []
+    for c in (db.query(Component).filter(Component.is_active.is_(True),
+              (Component.name.ilike(like)) | (Component.category.ilike(like)) |
+              (Component.location.ilike(like))).limit(6).all()):
+        results.append({"type": "component", "id": c.id, "title": c.name,
+                        "subtitle": f"{c.category} · {c.location or 'No location'}",
+                        "view": "components"})
+    for k in (db.query(Kit).filter(Kit.status != "retired",
+              (Kit.kit_code.ilike(like)) | (Kit.name.ilike(like))).limit(6).all()):
+        results.append({"type": "kit", "id": k.id, "title": f"{k.kit_code} — {k.name}",
+                        "subtitle": f"Kit · {k.status}", "view": "issues",
+                        "kit_code": k.kit_code})
+    for i in (db.query(Issue).options(joinedload(Issue.kit), joinedload(Issue.component))
+              .filter((Issue.issued_to_name.ilike(like)) | (Issue.college.ilike(like)) |
+                      (Issue.team.ilike(like)))
+              .order_by(Issue.issued_at.desc()).limit(6).all()):
+        item = i.kit.kit_code if i.kit else (i.component.name if i.component else "Item")
+        results.append({"type": "issue", "id": i.id,
+                        "title": f"{item} → {i.issued_to_name}",
+                        "subtitle": f"{i.college or ''} {i.team or ''} · "
+                                    f"{'returned' if i.returned_at else 'active'}".strip(),
+                        "view": "issues"})
+    return {"results": results[:15]}
+
+
+@app.get("/api/issues/{issue_id}/receipt.pdf")
+def issue_receipt(issue_id: str, request: Request,
+                  user: User = Depends(get_current_user),
+                  db: DBSession = Depends(get_db)):
+    issue = (db.query(Issue).options(joinedload(Issue.kit), joinedload(Issue.component))
+             .filter(Issue.id == issue_id).first())
+    if not issue:
+        raise HTTPException(404, "Issue not found.")
+    from zoneinfo import ZoneInfo
+    ist = ZoneInfo("Asia/Kolkata")
+    def fmt(dt):
+        return aware(dt).astimezone(ist).strftime("%d %b %Y, %I:%M %p IST") if dt else "—"
+    issued_by = db.get(User, issue.issued_by_id)
+    item = (f"{issue.kit.kit_code} — {issue.kit.name}" if issue.kit
+            else f"{issue.component.name} × {issue.quantity}")
+    qr = qr_png(f"{public_base(request)}/k/{issue.kit.kit_code}") if issue.kit else None
+    pdf = make_issue_receipt_pdf(
+        item=item, issued_to=issue.issued_to_name, phone=issue.issued_to_phone or "",
+        college=issue.college or "", team=issue.team or "",
+        purpose=issue.purpose or "", issued_at=fmt(issue.issued_at),
+        due_at=fmt(issue.due_at), issued_by=issued_by.name if issued_by else "",
+        returned_at=fmt(issue.returned_at) if issue.returned_at else "",
+        qr_png_bytes=qr)
+    name = (issue.kit.kit_code if issue.kit else "component") + "-receipt.pdf"
+    return Response(pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
 # ---------------------------------------------------------------- workshops
 class WorkshopItemIn(BaseModel):
     component_id: str
@@ -1004,8 +1107,32 @@ def dashboard(user: User = Depends(get_current_user), db: DBSession = Depends(ge
     kits = db.query(Kit).filter(Kit.status != "retired").all()
     active_issues = db.query(Issue).filter(Issue.returned_at.is_(None)).all()
     overdue = [i for i in active_issues if aware(i.due_at) < now()]
-    recent = (db.query(StockTransaction).order_by(StockTransaction.created_at.desc())
-              .limit(12).all())
+    recent = (db.query(StockTransaction)
+              .options(joinedload(StockTransaction.component),
+                       joinedload(StockTransaction.kit))
+              .order_by(StockTransaction.created_at.desc()).limit(12).all())
+    # Charts: stock by category + issues per day (last 7 days, IST dates).
+    from zoneinfo import ZoneInfo
+    ist = ZoneInfo("Asia/Kolkata")
+    by_cat = {}
+    for c, d in zip(components, comp_dicts):
+        row = by_cat.setdefault(c.category, {"category": c.category, "available": 0, "total": 0})
+        row["available"] += max(d["available_qty"], 0)
+        row["total"] += c.total_qty
+    today_ist = now().astimezone(ist).date()
+    days = [(today_ist - timedelta(days=n)) for n in range(6, -1, -1)]
+    day_counts = {d.isoformat(): 0 for d in days}
+    since = datetime.combine(days[0], time.min, tzinfo=ist).astimezone(timezone.utc)
+    for (issued_at,) in db.query(Issue.issued_at).filter(Issue.issued_at >= since).all():
+        key = aware(issued_at).astimezone(ist).date().isoformat()
+        if key in day_counts:
+            day_counts[key] += 1
+    charts = {
+        "stock_by_category": sorted(by_cat.values(), key=lambda r: -r["total"]),
+        "issues_last_7_days": [{"date": d.isoformat(),
+                                "label": d.strftime("%a %d"),
+                                "count": day_counts[d.isoformat()]} for d in days],
+    }
     user_names = {u.id: u.name for u in db.query(User).all()}
     return {
         "totals": {
@@ -1037,14 +1164,20 @@ def dashboard(user: User = Depends(get_current_user), db: DBSession = Depends(ge
             "done_by": user_names.get(t.done_by_id, "System"),
             "created_at": iso(t.created_at),
         } for t in recent],
+        "charts": charts,
         "sample_data_present": any(c.is_sample for c in components),
+        "generated_at": iso(now()),
+        "live_poll_seconds": 5,
     }
 
 
 @app.get("/api/audit")
 def audit(limit: int = 200, user: User = Depends(require_role("admin", "staff")),
           db: DBSession = Depends(get_db)):
-    rows = (db.query(StockTransaction).order_by(StockTransaction.created_at.desc())
+    rows = (db.query(StockTransaction)
+            .options(joinedload(StockTransaction.component),
+                     joinedload(StockTransaction.kit))
+            .order_by(StockTransaction.created_at.desc())
             .limit(min(limit, 1000)).all())
     user_names = {u.id: u.name for u in db.query(User).all()}
     return {"transactions": [{
@@ -1054,6 +1187,132 @@ def audit(limit: int = 200, user: User = Depends(require_role("admin", "staff"))
         "done_by": user_names.get(t.done_by_id, "System"),
         "created_at": iso(t.created_at),
     } for t in rows]}
+
+
+@app.get("/api/audit/export.csv")
+def audit_export_csv(user: User = Depends(require_role("admin", "staff")),
+                     db: DBSession = Depends(get_db)):
+    import csv as csv_module
+    rows = (db.query(StockTransaction)
+            .options(joinedload(StockTransaction.component),
+                     joinedload(StockTransaction.kit))
+            .order_by(StockTransaction.created_at.desc()).limit(5000).all())
+    user_names = {u.id: u.name for u in db.query(User).all()}
+    buf = io.StringIO()
+    writer = csv_module.writer(buf)
+    writer.writerow(["Date (UTC)", "Type", "Component", "Kit", "Quantity",
+                     "Done By", "Note"])
+    for t in rows:
+        writer.writerow([(iso(t.created_at) or "")[:19].replace("T", " "), t.type,
+                         t.component.name if t.component else "",
+                         t.kit.kit_code if t.kit else "", t.quantity,
+                         user_names.get(t.done_by_id, "System"), t.note])
+    return Response(buf.getvalue(), media_type="text/csv",
+                    headers={"Content-Disposition":
+                             "attachment; filename=audit-log.csv"})
+
+
+
+# ---------------------------------------------------------------- API docs
+# Admin-only API reference, generated from the live OpenAPI spec.
+# The one-time setup endpoint is deliberately not listed.
+_API_DOC_GROUPS = [
+    ("Auth", "/api/auth"), ("Dashboard", "/api/dashboard"), ("Search", "/api/search"),
+    ("Components", "/api/components"), ("Kits", "/api/kits"),
+    ("Issue / Return", "/api/issues"), ("Workshops", "/api/workshops"),
+    ("Reports", "/api/reports"), ("Audit", "/api/audit"),
+    ("Users", "/api/users"), ("Admin", "/api/admin"),
+    ("System", "/api/"),
+]
+_API_DOC_DESCRIPTIONS = {
+    ("GET", "/api/health"): "Service and database health check.",
+    ("POST", "/api/auth/login"): "Sign in with email and password; returns a bearer token.",
+    ("GET", "/api/auth/me"): "Current signed-in user.",
+    ("POST", "/api/auth/logout"): "Sign out (client discards the token).",
+    ("POST", "/api/auth/change-password"): "Change your password; old sessions are invalidated.",
+    ("GET", "/api/dashboard"): "Live totals, overdue and low-stock alerts, recent activity.",
+    ("GET", "/api/components"): "List components with available / issued / damaged quantities.",
+    ("POST", "/api/components"): "Add a component to stock (admin/staff).",
+    ("PUT", "/api/components/{component_id}"): "Update a component and its stock quantities (admin/staff).",
+    ("DELETE", "/api/components/{component_id}"): "Retire a component from active stock (admin).",
+    ("GET", "/api/components/import-template.xlsx"): "Download the Excel stock-import template.",
+    ("POST", "/api/components/import"): "Import components from Excel with per-row error reporting (admin/staff).",
+    ("GET", "/api/kits"): "List kits with contents, status and active issue.",
+    ("POST", "/api/kits"): "Create a kit with its component contents (admin/staff).",
+    ("GET", "/api/kits/by-code/{kit_code}"): "Look up one kit by its printed code, e.g. TRC-KIT-001.",
+    ("GET", "/api/kits/{kit_id}/qr.png"): "QR code image for a kit label.",
+    ("GET", "/api/kits/labels.pdf"): "Printable QR labels PDF for every kit.",
+    ("POST", "/api/kits/{kit_id}/repair-complete"): "Mark a repaired kit available again (admin/staff).",
+    ("POST", "/api/kits/{kit_id}/resolve-incomplete"): "Mark an incomplete kit complete and available (admin/staff).",
+    ("DELETE", "/api/kits/{kit_id}"): "Retire a kit (admin).",
+    ("POST", "/api/issues"): "Issue a kit or components; double-issue and over-issue are blocked server-side.",
+    ("GET", "/api/issues"): "List issues, optionally filtered by status.",
+    ("POST", "/api/issues/{issue_id}/return"): "Return an issue and record its condition (good / damaged / missing).",
+    ("POST", "/api/workshops"): "Plan a workshop with per-team quantities and shortage checks.",
+    ("GET", "/api/workshops"): "List planned workshops with packing progress.",
+    ("GET", "/api/workshops/{workshop_id}"): "One workshop packing list with shortage detail.",
+    ("PUT", "/api/workshops/{workshop_id}/packed"): "Update packed quantities on the checklist.",
+    ("GET", "/api/workshops/{workshop_id}/packing.xlsx"): "Workshop packing list as Excel.",
+    ("GET", "/api/workshops/{workshop_id}/packing.pdf"): "Workshop packing checklist as PDF.",
+    ("GET", "/api/audit"): "Append-only stock transaction history (admin/staff).",
+    ("GET", "/api/reports/{kind}.{fmt}"): "Download a report: kind = stock | issues | damage | reorder, fmt = xlsx | pdf.",
+    ("GET", "/api/audit/export.csv"): "Download the audit log as CSV (admin/staff).",
+    ("GET", "/api/users"): "List team accounts and roles (admin).",
+    ("POST", "/api/users"): "Create a team account with a temporary password (admin).",
+    ("POST", "/api/users/{user_id}/reset-password"): "Reset a user's password; they must change it on next login (admin).",
+    ("POST", "/api/admin/clear-sample-data"): "Reset the initial workspace data before loading company stock (admin).",
+    ("GET", "/api/api-docs"): "This API reference, generated from the OpenAPI spec (admin).",
+    ("GET", "/api/search"): "Global search across components, kits and issued-to names.",
+    ("GET", "/api/issues/{issue_id}/receipt.pdf"): "Printable issue receipt PDF with kit QR and due date.",
+}
+_API_DOC_PUBLIC = {("GET", "/api/health"), ("POST", "/api/auth/login")}
+_API_DOC_ADMIN = ("/api/users", "/api/admin", "/api/api-docs")
+
+
+def _api_doc_group(path: str) -> str:
+    for name, prefix in _API_DOC_GROUPS:
+        if path.startswith(prefix):
+            return name
+    return "System"
+
+
+def _api_doc_access(method: str, path: str) -> str:
+    if (method, path) in _API_DOC_PUBLIC:
+        return "Public"
+    if path.startswith(_API_DOC_ADMIN):
+        return "Admin"
+    if path.startswith("/api/audit"):
+        return "Admin / Staff"
+    return "Signed in"
+
+
+@app.get("/api/api-docs")
+def api_docs(user: User = Depends(require_role("admin"))):
+    spec = app.openapi()
+    grouped = {}
+    for path, operations in sorted(spec.get("paths", {}).items()):
+        if not path.startswith("/api/") or path == "/api/setup/admin-password":
+            continue
+        for method, operation in sorted(operations.items()):
+            method = method.upper()
+            description = (_API_DOC_DESCRIPTIONS.get((method, path))
+                           or operation.get("summary")
+                           or "See the OpenAPI operation for details.")
+            grouped.setdefault(_api_doc_group(path), []).append({
+                "method": method, "path": path,
+                "description": description,
+                "access": _api_doc_access(method, path),
+            })
+    order = [name for name, _ in _API_DOC_GROUPS]
+    return {
+        "title": "Tarcin Lab Kit Manager API",
+        "version": app.version,
+        "base_path": "/api",
+        "auth": "Bearer token from POST /api/auth/login, sent as "
+                "'Authorization: Bearer <token>'.",
+        "groups": [{"name": name, "endpoints": grouped[name]}
+                   for name in order if name in grouped],
+    }
 
 
 # ---------------------------------------------------------------- reports
@@ -1098,7 +1357,19 @@ def report_data(db, kind: str):
                          t.kit.kit_code if t.kit else "", t.quantity,
                          user_names.get(t.done_by_id, "System"), t.note])
         return "Damage & Repair Report", headers, rows
-    raise HTTPException(404, "Unknown report. Use stock, issues or damage.")
+    if kind == "reorder":
+        headers = ["Component", "Category", "Location", "Available",
+                   "Minimum Stock", "Suggested Order Qty"]
+        rows = []
+        for c in (db.query(Component).filter(Component.is_active.is_(True))
+                  .order_by(Component.category, Component.name).all()):
+            d = component_dict(c, issued)
+            if d["low_stock"]:
+                rows.append([d["name"], d["category"], d["location"],
+                             d["available_qty"], d["min_stock"],
+                             max(c.min_stock * 2 - d["available_qty"], 0)])
+        return "Reorder List", headers, rows
+    raise HTTPException(404, "Unknown report. Use stock, issues, damage or reorder.")
 
 
 @app.get("/api/reports/{kind}.{fmt}")
@@ -1218,20 +1489,36 @@ def clear_sample_data(body: ClearSampleIn, user: User = Depends(require_role("ad
 
 
 # ---------------------------------------------------------------- frontend
+_frontend_cache = {"mtime": None, "body": b"", "etag": ""}
+
+
+def _frontend_response(request: Request):
+    mtime = FRONTEND.stat().st_mtime
+    if _frontend_cache["mtime"] != mtime:
+        body = FRONTEND.read_bytes()
+        _frontend_cache.update(mtime=mtime, body=body,
+                               etag='"' + hashlib.sha256(body).hexdigest()[:24] + '"')
+    headers = {"ETag": _frontend_cache["etag"],
+               "Cache-Control": "public, max-age=0, must-revalidate"}
+    if request.headers.get("if-none-match") == _frontend_cache["etag"]:
+        return Response(status_code=304, headers=headers)
+    return Response(_frontend_cache["body"], media_type="text/html", headers=headers)
+
+
 @app.get("/")
-def index():
-    return FileResponse(FRONTEND, media_type="text/html")
+def index(request: Request):
+    return _frontend_response(request)
 
 
 @app.get("/setup")
-def setup_page():
+def setup_page(request: Request):
     # One-time admin setup page. Deliberately not linked from the login
     # page; reachable only by direct URL while SETUP_TOKEN is configured.
-    return FileResponse(FRONTEND, media_type="text/html")
+    return _frontend_response(request)
 
 
 @app.get("/k/{kit_code}")
-def kit_deep_link(kit_code: str):
+def kit_deep_link(kit_code: str, request: Request):
     # QR codes point here. The SPA reads the path, asks for login if needed,
     # then opens the issue/return screen for this kit.
-    return FileResponse(FRONTEND, media_type="text/html")
+    return _frontend_response(request)

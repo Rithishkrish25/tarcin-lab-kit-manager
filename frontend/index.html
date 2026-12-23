@@ -630,6 +630,45 @@ h1,h2,h3{font-weight:800}
  .l-progress{display:none}
  .l-cta .primary:hover,.l-login-btn:hover,.l-cta .ghost:hover{transform:none}
 }
+
+/* live dashboard + api docs */
+.live-bar{display:flex;align-items:center;gap:9px;margin:0 0 14px;font-size:13px;color:var(--slate-600,#52677F);font-weight:600}
+.live-dot{width:9px;height:9px;border-radius:50%;background:#2A4A78;flex:none;animation:livePulse 2s ease-out infinite}
+.live-bar .live-updated{margin-left:auto;font-weight:500;color:var(--slate-400,#8CA0B5);font-size:12.5px}
+@keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(42,74,120,.38)}70%{box-shadow:0 0 0 8px rgba(42,74,120,0)}100%{box-shadow:0 0 0 0 rgba(42,74,120,0)}}
+.stat.live-changed{animation:liveChanged 1.6s ease}
+@keyframes liveChanged{0%{background:#DCE7F2;box-shadow:0 0 0 2px #3A5F94}100%{background:var(--card)}}
+.api-group{margin-bottom:18px}
+.api-row{display:flex;gap:14px;align-items:baseline;padding:11px 4px;border-bottom:1px solid var(--line-soft,#E4EBF3);flex-wrap:wrap}
+.api-row:last-child{border-bottom:0}
+.api-method{flex:none;min-width:62px;text-align:center;font-size:11.5px;font-weight:800;letter-spacing:.06em;padding:4px 8px;border-radius:7px;background:#21385E;color:#FFF8EC}
+.api-method.m-post{background:#2A4A78}.api-method.m-put{background:#3A5F94}.api-method.m-delete{background:#B42318}
+.api-path{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;font-weight:700;color:var(--navy-900,#182C4A);word-break:break-all}
+.api-desc{color:var(--slate-600,#52677F);font-size:13.5px;flex:1 1 260px}
+.api-access{flex:none}
+.api-intro code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#EAF0F7;border-radius:6px;padding:2px 7px;font-size:13px;color:#21385E}
+.global-search{position:relative;flex:0 1 340px;min-width:200px}
+.global-search input{width:100%;padding:10px 14px 10px 38px;border:1px solid var(--line,#D7E1EC);border-radius:11px;background:var(--card,#fff);font:inherit;font-size:14px;color:var(--navy-900,#182C4A)}
+.global-search .gs-ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#8CA0B5;display:flex}
+.search-results{position:absolute;top:calc(100% + 6px);left:0;right:0;background:#fff;border:1px solid var(--line,#D7E1EC);border-radius:13px;box-shadow:0 18px 44px rgba(24,44,74,.18);overflow:hidden;z-index:60;display:none}
+.search-results.show{display:block}
+.search-results button{display:flex;flex-direction:column;gap:1px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #EAF0F7;padding:11px 14px;cursor:pointer;font:inherit}
+.search-results button:last-child{border-bottom:0}
+.search-results button:hover{background:#EEF4F7}
+.search-results b{font-size:14px;color:#182C4A}
+.search-results span{font-size:12.5px;color:#52677F}
+.search-results .gs-empty{padding:13px 14px;font-size:13.5px;color:#52677F}
+.chart-row{display:grid;grid-template-columns:110px 1fr 74px;gap:12px;align-items:center;padding:7px 0;font-size:13.5px}
+.chart-row .bar{height:14px;background:#EAF0F7;border-radius:7px;overflow:hidden}
+.chart-row .bar i{display:block;height:100%;background:#2A4A78;border-radius:7px}
+.chart-row .val{text-align:right;font-weight:700;color:#182C4A}
+.week-chart{display:flex;align-items:flex-end;gap:10px;height:150px;padding-top:8px}
+.week-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;height:100%;justify-content:flex-end}
+.week-col .col{width:100%;max-width:44px;background:#2A4A78;border-radius:7px 7px 3px 3px;min-height:4px}
+.week-col .n{font-weight:800;color:#182C4A;font-size:14px}
+.week-col .d{font-size:11.5px;color:#52677F;text-align:center}
+@media(max-width:760px){.global-search{flex:1 1 100%;order:3}.chart-row{grid-template-columns:86px 1fr 62px}}
+@media(prefers-reduced-motion:reduce){.live-dot{animation:none}.stat.live-changed{animation:none;outline:2px solid #3A5F94}}
 </style>
 </head>
 <body>
@@ -665,6 +704,7 @@ const P={
  bot:'<rect x="4.5" y="8" width="15" height="10.5" rx="3"/><path d="M12 8V4.8M12 4.8h.01" stroke-width="2.6"/><circle cx="9.3" cy="13" r="1.15" fill="currentColor" stroke="none"/><circle cx="14.7" cy="13" r="1.15" fill="currentColor" stroke="none"/><path d="M9.8 16.2h4.4M4.5 12.5H2.8M21.2 12.5h-1.7"/>',
  pin:'<path d="M12 20.5S5.5 15.6 5.5 10a6.5 6.5 0 0 1 13 0c0 5.6-6.5 10.5-6.5 10.5Z"/><circle cx="12" cy="10" r="2.3"/>',
  file:'<path d="M7 3.5h6.5L18 8v12.5H7Z"/><path d="M13.5 3.5V8H18M10 13h5M10 16.5h5"/>',
+ code:'<path d="m8 8-4.5 4L8 16M16 8l4.5 4L16 16M13.2 5.5l-2.4 13"/>',
  info:'<circle cx="12" cy="12" r="8.8"/><path d="M12 11v5M12 7.8h.01" stroke-width="2.4"/>'
 };
 function icon(name,cls="ic"){return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name]||P.info}</svg>`;}
@@ -716,6 +756,12 @@ async function download(path,filename){
     a.href=URL.createObjectURL(blob);a.download=filename;a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("Download started: "+filename);
   }catch(e){toast(e.message,true);}
+}
+function waReminder(i){
+  const phone=String(i.issued_to_phone||"").replace(/[^0-9]/g,"");
+  const item=i.kit_code||i.component_name||"the item";
+  const msg=`Hello ${i.issued_to_name||""}, this is a gentle reminder from the Tarcin Robotics lab. ${item} was due for return on ${fmtDate(i.due_at)}. Please return it to the lab at the earliest. Thank you.`;
+  return `https://wa.me/${phone.length===10?"91"+phone:phone}?text=${encodeURIComponent(msg)}`;
 }
 function fmtDate(iso){if(!iso)return"—";const d=new Date(iso);return d.toLocaleString("en-IN",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});}
 function statusBadge(s){const map={available:"green",issued:"navy",repair:"red",incomplete:"amber",active:"navy",overdue:"red",returned:"grey",good:"green",damaged:"red",missing:"amber",admin:"purple",staff:"navy",intern:"teal",add:"green",issue:"navy",return:"teal",damage:"red",kit_create:"purple",admin_setup:"purple",stock_adjust:"amber",retire:"grey",workshop:"navy"};return `<span class="badge ${map[s]||"grey"}">${esc(String(s).replace(/_/g," "))}</span>`;}
@@ -1305,7 +1351,7 @@ function renderSetup(){
     }
   });
 }
-function logout(silent){
+function logout(silent){stopDashboardLive();
   token="";me=null;localStorage.removeItem("labkit_token");
   if(silent){renderLogin();return;}
   toast("Logged out.");
@@ -1322,16 +1368,16 @@ function afterLogin(){
 const NAV=[
  ["dashboard","dashboard","Dashboard"],["components","cpu","Components"],["kits","box","Kits & QR"],
  ["issues","swap","Issue / Return"],["workshops","calendar","Workshops"],["reports","chart","Reports"],
- ["audit","list","Audit Log"],["users","users","Users"],["settings","sliders","Settings"]
+ ["audit","list","Audit Log"],["users","users","Users"],["apidocs","code","API Docs"],["settings","sliders","Settings"]
 ];
 const PAGE_SUB={dashboard:"Lab inventory at a glance — alerts, kits and stock health.",
  components:"Component stock, locations and low-stock status.",kits:"QR-labelled kits ready to issue, return or repair.",
  issues:"Issue kits by QR scan or search, and track every return.",workshops:"Packing lists with per-team quantities and shortage checks.",
  reports:"Download stock, issue-history and damage reports.",audit:"Append-only history of every stock change.",
- users:"Team accounts and roles.",settings:"Your account and system status."};
+ users:"Team accounts and roles.",apidocs:"REST API reference for the Lab Kit Manager backend.",settings:"Your account and system status."};
 function canEdit(){return me.role==="admin"||me.role==="staff";}
 function renderShell(){
-  const navItems=NAV.filter(([v])=>v!=="users"||me.role==="admin")
+  const navItems=NAV.filter(([v])=>(v!=="users"&&v!=="apidocs")||me.role==="admin")
                     .filter(([v])=>v!=="audit"||canEdit());
   $("#app").innerHTML=`
   <div class="shell">
@@ -1348,7 +1394,11 @@ function renderShell(){
     <main class="main">
       <div class="topbar"><button class="menu-btn" id="menu-btn">${icon("list")} Menu</button>
         <div><h1 id="page-title">Dashboard</h1><p class="page-sub" id="page-sub"></p></div>
-        <div class="spacer"></div><div id="top-actions"></div></div>
+        <div class="spacer"></div>
+        <div class="global-search"><span class="gs-ic">${icon("search")}</span>
+          <input id="global-search" type="search" placeholder="Search components, kits, names…" autocomplete="off" aria-label="Global search">
+          <div class="search-results" id="search-results"></div></div>
+        <div id="top-actions"></div></div>
       <div id="view"></div>
     </main>
   </div>`;
@@ -1357,31 +1407,105 @@ function renderShell(){
   $("#menu-btn").addEventListener("click",()=>{$("#sidebar").classList.add("open");$("#scrim").classList.add("show");});
   $("#scrim").addEventListener("click",closeSide);
   $("#logout-btn").addEventListener("click",()=>logout());
+  initGlobalSearch();
+}
+let gsTimer=null;
+function initGlobalSearch(){
+  const input=$("#global-search"),box=$("#search-results");
+  if(!input||!box)return;
+  const hide=()=>box.classList.remove("show");
+  input.addEventListener("input",()=>{
+    clearTimeout(gsTimer);
+    const q=input.value.trim();
+    if(q.length<2){hide();return;}
+    gsTimer=setTimeout(async()=>{
+      try{
+        const data=await api("/api/search?q="+encodeURIComponent(q));
+        if(input.value.trim()!==q)return;
+        box.innerHTML=data.results.length?data.results.map((r,i)=>
+          `<button type="button" data-gs="${i}"><b>${esc(r.title)}</b><span>${esc(r.subtitle||"")}</span></button>`).join("")
+          :`<div class="gs-empty">No matches for “${esc(q)}”.</div>`;
+        box.classList.add("show");
+        box.querySelectorAll("[data-gs]").forEach(btn=>btn.addEventListener("click",()=>{
+          const r=data.results[+btn.dataset.gs];hide();input.value="";
+          if(r.type==="kit"&&r.kit_code){showView("issues");setTimeout(()=>openKitAction(r.kit_code),350);}
+          else showView(r.view||"dashboard");
+        }));
+      }catch(e){hide();}
+    },220);
+  });
+  input.addEventListener("keydown",e=>{if(e.key==="Escape"){hide();input.blur();}});
+  document.addEventListener("click",e=>{if(!e.target.closest(".global-search"))hide();});
 }
 function setTitle(t,actionsHtml=""){$("#page-title").textContent=t;const sub=$("#page-sub");if(sub)sub.textContent=PAGE_SUB[currentView]||"";$("#top-actions").innerHTML=actionsHtml;}
 function showView(view){
+  if(view!=="dashboard")stopDashboardLive();
   currentView=view;
   document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
   const viewEl=$("#view");
   if(viewEl)viewEl.innerHTML=`<div class="skeleton"><div class="skel" style="height:118px"></div><div class="skel" style="height:280px"></div></div>`;
   const views={dashboard:viewDashboard,components:viewComponents,kits:viewKits,issues:viewIssues,
-               workshops:viewWorkshops,reports:viewReports,audit:viewAudit,users:viewUsers,settings:viewSettings};
+               workshops:viewWorkshops,reports:viewReports,audit:viewAudit,users:viewUsers,apidocs:viewApiDocs,settings:viewSettings};
   (views[view]||viewDashboard)().catch(e=>{toast(e.message,true);});
 }
 function workspaceNotice(show){return"";}
 
-/* ---------------- dashboard ---------------- */
-async function viewDashboard(){
-  setTitle("Dashboard",`<button class="btn secondary" onclick="showView('workshops')">${icon("calendar")} Plan workshop</button> <button class="btn" onclick="showView('issues')">${icon("swap")} Issue / return kit</button>`);
+/* ---------------- dashboard (live) ---------------- */
+/* Smart polling: SSE long-lived connections are unreliable on Vercel
+   serverless, so the dashboard re-checks every 5s (paused when the tab
+   is hidden) and re-renders only when the data actually changed. */
+let dashLiveTimer=null, dashSnapshot="", dashTotals=null;
+function stopDashboardLive(){if(dashLiveTimer){clearInterval(dashLiveTimer);dashLiveTimer=null;}dashSnapshot="";dashTotals=null;}
+async function fetchDashboardData(){
   const [d,kitsData,compData]=await Promise.all([
     api("/api/dashboard"),
     api("/api/kits").catch(()=>({kits:[]})),
     api("/api/components").catch(()=>({components:[]}))
   ]);
+  return {d,kitsData,compData};
+}
+function dashboardSnapshotOf({d,kitsData,compData}){
+  const {generated_at,live_poll_seconds,...rest}=d;
+  return JSON.stringify([rest,kitsData,compData]);
+}
+function renderDashboardData(data,changed=[]){
+  const el=$("#view");if(!el)return;
+  const y=window.scrollY;
+  el.innerHTML=dashboardHtml(data.d,data.kitsData,data.compData,changed);
+  if(changed.length)window.scrollTo(0,y);
+}
+async function viewDashboard(){
+  setTitle("Dashboard",`<button class="btn secondary" onclick="showView('workshops')">${icon("calendar")} Plan workshop</button> <button class="btn" onclick="showView('issues')">${icon("swap")} Issue / return kit</button>`);
+  stopDashboardLive();
+  const data=await fetchDashboardData();
+  if(currentView!=="dashboard")return;
+  dashSnapshot=dashboardSnapshotOf(data);dashTotals=data.d.totals;
+  renderDashboardData(data);
+  dashLiveTimer=setInterval(async()=>{
+    if(currentView!=="dashboard"||document.hidden||!token)return;
+    try{
+      const fresh=await fetchDashboardData();
+      if(currentView!=="dashboard")return;
+      const snap=dashboardSnapshotOf(fresh);
+      if(snap===dashSnapshot)return;
+      const prev=dashTotals||{},t=fresh.d.totals;
+      const changed=[];
+      if(prev.kits_available!==t.kits_available||prev.kits_total!==t.kits_total)changed.push("kits");
+      if(prev.available_units!==t.available_units)changed.push("available");
+      if(prev.issued_units!==t.issued_units)changed.push("issued");
+      if(prev.overdue!==t.overdue)changed.push("overdue");
+      if(prev.low_stock!==t.low_stock)changed.push("lowstock");
+      if((prev.kits_repair||0)+(prev.kits_incomplete||0)!==t.kits_repair+t.kits_incomplete)changed.push("repair");
+      dashSnapshot=snap;dashTotals=t;
+      renderDashboardData(fresh,changed);
+    }catch(e){/* keep showing last good data; next tick retries */}
+  },5000);
+}
+function dashboardHtml(d,kitsData,compData,changed=[]){
   const t=d.totals;
   const navCount=$("#nav-count-issues");
   if(navCount){navCount.style.display=t.overdue?"":"none";navCount.textContent=t.overdue;}
-  const stat=(cls,ic,num,lbl,cap)=>`<div class="stat ${cls}"><div class="tile">${icon(ic)}</div><div class="num">${num}</div><div class="lbl">${lbl}</div><div class="cap">${cap}</div></div>`;
+  const stat=(key,cls,ic,num,lbl,cap)=>`<div class="stat ${cls}${changed.includes(key)?" live-changed":""}" data-stat="${key}"><div class="tile">${icon(ic)}</div><div class="num">${num}</div><div class="lbl">${lbl}</div><div class="cap">${cap}</div></div>`;
   const kits=kitsData.kits||[];
   const byStatus={available:0,issued:0,repair:0,incomplete:0};
   kits.forEach(k=>{if(byStatus[k.status]!==undefined)byStatus[k.status]++;});
@@ -1396,19 +1520,20 @@ async function viewDashboard(){
   const health=[...(compData.components||[])]
     .sort((a,b)=>((b.low_stock?1:0)-(a.low_stock?1:0))||((a.total_qty?a.available_qty/a.total_qty:1)-(b.total_qty?b.available_qty/b.total_qty:1)))
     .slice(0,6);
-  $("#view").innerHTML=`
-  
+  const updated=new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  return `
+  <div class="live-bar"><span class="live-dot" aria-hidden="true"></span>Live — this dashboard updates automatically<span class="live-updated">Updated ${updated}</span></div>
   <div class="cards">
-    ${stat("","box",`${t.kits_available}<span style="color:var(--slate-400);font-size:19px;font-weight:700"> / ${t.kits_total}</span>`,"Kits available","Ready to issue right now")}
-    ${stat("navy","cpu",t.available_units,"Component units available","Across all shelves")}
-    ${stat("navy","swap",t.issued_units,"Units currently issued","Out with students & teams")}
-    ${stat(t.overdue?"red":"","clock",t.overdue,"Overdue issues",t.overdue?"Needs follow-up today":"All returns on time")}
-    ${stat(t.low_stock?"amber":"","alert",t.low_stock,"Low-stock components",t.low_stock?"Reorder before next workshop":"Stock levels healthy")}
-    ${stat(t.kits_repair+t.kits_incomplete?"red":"","wrench",t.kits_repair+t.kits_incomplete,"Kits in repair / incomplete",t.kits_repair+t.kits_incomplete?"Not issuable until fixed":"All kits complete")}
+    ${stat("kits","","box",`${t.kits_available}<span style="color:var(--slate-400);font-size:19px;font-weight:700"> / ${t.kits_total}</span>`,"Kits available","Ready to issue right now")}
+    ${stat("available","navy","cpu",t.available_units,"Component units available","Across all shelves")}
+    ${stat("issued","navy","swap",t.issued_units,"Units currently issued","Out with students & teams")}
+    ${stat("overdue",t.overdue?"red":"","clock",t.overdue,"Overdue issues",t.overdue?"Needs follow-up today":"All returns on time")}
+    ${stat("lowstock",t.low_stock?"amber":"","alert",t.low_stock,"Low-stock components",t.low_stock?"Reorder before next workshop":"Stock levels healthy")}
+    ${stat("repair",t.kits_repair+t.kits_incomplete?"red":"","wrench",t.kits_repair+t.kits_incomplete,"Kits in repair / incomplete",t.kits_repair+t.kits_incomplete?"Not issuable until fixed":"All kits complete")}
   </div>
   <div class="grid2">
     <div class="panel">${panelHead("clock","Overdue returns","Kits past their return date — follow up first.","red")}
-      ${d.alerts.overdue.length?d.alerts.overdue.map(i=>`<div class="alert-row red"><span class="aic">${icon("alert")}</span><div><b>${esc(i.kit_code||i.component_name)}</b> issued to <b>${esc(i.issued_to_name)}</b>${i.college?` (${esc(i.college)})`:""}<br><span class="small">Was due ${fmtDate(i.due_at)}${i.issued_to_phone?` · ${esc(i.issued_to_phone)}`:""}</span></div></div>`).join("")
+      ${d.alerts.overdue.length?d.alerts.overdue.map(i=>`<div class="alert-row red"><span class="aic">${icon("alert")}</span><div><b>${esc(i.kit_code||i.component_name)}</b> issued to <b>${esc(i.issued_to_name)}</b>${i.college?` (${esc(i.college)})`:""}<br><span class="small">Was due ${fmtDate(i.due_at)}${i.issued_to_phone?` · ${esc(i.issued_to_phone)}`:""}</span>${i.issued_to_phone?`<br><a class="btn small secondary" style="margin-top:8px" target="_blank" rel="noopener" href="${waReminder(i)}">Remind on WhatsApp</a>`:""}</div></div>`).join("")
         :`<div class="alert-row green"><span class="aic">${icon("check")}</span><div><b>No overdue issues.</b> Every issued kit is within its return date.</div></div>`}
       ${d.alerts.kits_needing_attention.map(k=>`<div class="alert-row red"><span class="aic">${icon("wrench")}</span><div>Kit <b>${esc(k.kit_code)}</b> (${esc(k.name)}) is <b>${esc(k.status)}</b> and cannot be issued.</div></div>`).join("")}
     </div>
@@ -1438,11 +1563,25 @@ async function viewDashboard(){
       </div>
     </div>
   </div>
+  <div class="grid2">
+    <div class="panel">${panelHead("chart","Stock by category","Available vs total units in each category.","blue")}
+      ${(d.charts&&d.charts.stock_by_category.length)?d.charts.stock_by_category.map(r=>`
+        <div class="chart-row"><span style="text-transform:capitalize">${esc(r.category)}</span>
+        <span class="bar"><i style="width:${r.total?Math.round(r.available/r.total*100):0}%"></i></span>
+        <span class="val">${r.available} / ${r.total}</span></div>`).join("")
+        :emptyState("No components yet","Add components to see category stock.","cpu")}
+    </div>
+    <div class="panel">${panelHead("chart","Issues — last 7 days","Kits and components issued per day.","blue")}
+      ${(()=>{const days=(d.charts&&d.charts.issues_last_7_days)||[];const max=Math.max(1,...days.map(x=>x.count));
+        return `<div class="week-chart">${days.map(x=>`<div class="week-col"><span class="n">${x.count}</span><div class="col" style="height:${Math.max(4,Math.round(x.count/max*92))}px"></div><span class="d">${esc(x.label)}</span></div>`).join("")}</div>`;})()}
+    </div>
+  </div>
   <div class="panel">${panelHead("list","Recent activity","Latest stock movements, newest first.","blue")}
     ${d.recent_activity.length?`<div class="timeline">${d.recent_activity.slice(0,8).map(a=>`<div class="tl-item">${esc(a.note)}<div class="tl-meta">${fmtDate(a.created_at)} · by ${esc(a.done_by)}</div></div>`).join("")}</div>`
       :emptyState("No activity yet","Issues, returns and stock changes will appear here.","list")}
   </div>`;
 }
+
 
 /* ---------------- components ---------------- */
 let compCache=[];
@@ -1572,6 +1711,7 @@ async function viewKits(){
               :`<div class="muted" style="margin-top:5px">Scan the QR label to issue or return this kit.</div>`}
           </div>
         </div>
+        <div class="muted small" style="margin-top:10px">Health: issued ${k.health?k.health.times_issued:0} time(s) · last return ${k.health&&k.health.last_return_condition?esc(k.health.last_return_condition):"—"} · repair events ${k.health?k.health.repair_events:0}</div>
         <ul style="margin-top:12px">${k.items.map(i=>`<li><span>${esc(i.component_name)}</span><span class="qty-chip">× ${i.quantity}</span></li>`).join("")}</ul>
         <div class="actions">
           ${k.status==="available"?`<button class="btn small" onclick="issueForm('${esc(k.kit_code)}')">${icon("swap")} Issue</button>`:""}
@@ -1690,7 +1830,9 @@ async function viewIssues(){
       <td>${fmtDate(i.issued_at)}<div class="muted small">by ${esc(i.issued_by)}</div></td>
       <td>${fmtDate(i.due_at)}</td>
       <td>${duePill(i)}</td>
-      <td>${!i.returned_at?`<button class="btn small" onclick="returnForm('${i.id}','${esc(i.kit_code||i.component_name)}')">Return</button>`:`<span class="muted small">${fmtDate(i.returned_at)}</span>`}</td>
+      <td style="white-space:nowrap"><button class="btn small secondary" onclick="download('/api/issues/${i.id}/receipt.pdf','${esc(i.kit_code||"issue")}-receipt.pdf')">Receipt</button>
+      ${!i.returned_at&&i.issued_to_phone&&new Date(i.due_at)<new Date()?`<a class="btn small secondary" target="_blank" rel="noopener" href="${waReminder(i)}">WhatsApp</a>`:""}
+      ${!i.returned_at?`<button class="btn small" onclick="returnForm('${i.id}','${esc(i.kit_code||i.component_name)}')">Return</button>`:`<span class="muted small">${fmtDate(i.returned_at)}</span>`}</td>
     </tr>`).join(""):`<tr><td colspan="7">${emptyState("No records","Nothing matches this filter yet.","swap")}</td></tr>`;
   };
   $("#issue-filter").addEventListener("change",draw);
@@ -1731,7 +1873,15 @@ async function issueForm(kitCode){
     if(kind==="kit")body.kit_code=value;else{body.component_id=value;body.quantity=+$("#if-qty").value||1;}
     try{
       const r=await api("/api/issues",{method:"POST",body});
-      closeModal();toast(r.message);showView(currentView==="kits"?"kits":"issues");
+      const issueId=r.issue&&r.issue.id;
+      openModal(`<h3>Issued successfully</h3><p class="modal-sub">${esc(r.message)}</p>
+        <div class="actions"><button type="button" class="btn secondary" id="receipt-done">Done</button>
+        ${issueId?`<button type="button" class="btn" id="receipt-dl">${icon("download")} Issue receipt (PDF)</button>`:""}</div>`);
+      const done=()=>{closeModal();showView(currentView==="kits"?"kits":"issues");};
+      $("#receipt-done").addEventListener("click",done);
+      const dl=$("#receipt-dl");
+      if(dl)dl.addEventListener("click",()=>download(`/api/issues/${issueId}/receipt.pdf`,"issue-receipt.pdf"));
+      toast(r.message);
     }catch(ex){
       const box=$("#if-error");
       if(box){box.innerHTML=`<span>${icon("alert")}</span><div><b>Issue blocked.</b><br>${esc(ex.message)}</div>`;box.classList.add("show");box.scrollIntoView({behavior:"smooth",block:"center"});}
@@ -1842,7 +1992,8 @@ async function viewReports(){
   const reports=[
     ["stock","cpu","Stock report","Every component: total, issued, repair, missing, available and low-stock status."],
     ["issues","swap","Issue & return history","Who took what, when it is due, when it came back and in what condition."],
-    ["damage","wrench","Damage & repair report","Damaged, missing and repaired items with dates and who recorded them."]
+    ["damage","wrench","Damage & repair report","Damaged, missing and repaired items with dates and who recorded them."],
+    ["reorder","alert","Reorder list","Low-stock components with suggested order quantities — send it straight to purchasing."]
   ];
   $("#view").innerHTML=`<div class="report-grid">${reports.map(([kind,ic,title,desc])=>`
     <div class="report-card"><div class="tile">${icon(ic)}</div><h3>${title}</h3><p>${desc}</p>
@@ -1855,7 +2006,7 @@ async function viewReports(){
   </div>`;
 }
 async function viewAudit(){
-  setTitle("Audit Log");
+  setTitle("Audit Log",`<button class="btn secondary" onclick="download('/api/audit/export.csv','audit-log.csv')">${icon("download")} Export CSV</button>`);
   const data=await api("/api/audit?limit=200");
   $("#view").innerHTML=`<div class="panel">${panelHead("shield","Stock transactions","Append-only — every change is recorded with who did it and when. Nothing is silently deleted.","blue")}
   <div class="table-wrap"><table><thead><tr><th>When</th><th>Type</th><th>Component / Kit</th><th>Qty</th><th>By</th><th>Note</th></tr></thead>
@@ -1897,6 +2048,20 @@ async function resetUser(id,email){
   if(!confirm(`Reset password for ${email}?\n\nNew temporary password: ${tp}\n\nShare it privately. They must change it on next login, and their old sessions will stop working.`))return;
   try{const r=await api(`/api/users/${id}/reset-password`,{method:"POST",body:{temporary_password:tp}});toast(r.message);viewUsers();}
   catch(e){toast(e.message,true);}
+}
+/* ---------------- API docs (admin) ---------------- */
+async function viewApiDocs(){
+  setTitle("API Docs");
+  const data=await api("/api/api-docs");
+  const total=data.groups.reduce((n,g)=>n+g.endpoints.length,0);
+  $("#view").innerHTML=`
+  <div class="panel api-intro">${panelHead("code","REST API reference","Every endpoint below is generated from the backend OpenAPI spec, so this page always matches the live server.")}
+    <p class="muted" style="margin:0 0 8px">Base path <code>${esc(data.base_path)}</code> · Version <code>${esc(data.version)}</code> · ${total} endpoints</p>
+    <p class="muted" style="margin:0">Auth: ${esc(data.auth)} Roles are enforced on the server — admin, staff and intern.</p>
+  </div>
+  ${data.groups.map(g=>`<div class="panel api-group">${panelHead("layers",esc(g.name),"")}
+    ${g.endpoints.map(e=>`<div class="api-row"><span class="api-method m-${esc(e.method.toLowerCase())}">${esc(e.method)}</span><span class="api-path">${esc(e.path)}</span><span class="api-desc">${esc(e.description)}</span><span class="badge navy api-access">${esc(e.access)}</span></div>`).join("")}
+  </div>`).join("")}`;
 }
 async function viewSettings(){
   setTitle("Settings");
