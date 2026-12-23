@@ -23,7 +23,7 @@ from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, Uplo
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import func
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session as DBSession, joinedload, selectinload
 
 from .models import (CATEGORIES, IS_POSTGRES, Base, Component, Issue, Kit,
@@ -46,8 +46,45 @@ app = FastAPI(title="Tarcin Lab Kit Manager", version="1.0.0",
 # ~52 KB gzipped). Vercel also compresses at the edge; this covers API JSON.
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 
+_DASH_CACHE = {"at": 0.0, "payload": None}
+_DASH_CACHE_TTL = 8.0
+_AUTH_CACHE = {}
+_AUTH_CACHE_TTL = 20.0
+_HEALTH_CACHE = {"at": 0.0, "payload": None}
+
+
+def _invalidate_caches():
+    _DASH_CACHE["payload"] = None
+    _DASH_CACHE["at"] = 0.0
+    _AUTH_CACHE.clear()
+    _HEALTH_CACHE["payload"] = None
+
+
+@app.middleware("http")
+async def _invalidate_on_mutation(request, call_next):
+    response = await call_next(request)
+    if (request.method not in ("GET", "HEAD", "OPTIONS")
+            and request.url.path.startswith("/api/")
+            and response.status_code < 400):
+        _invalidate_caches()
+    return response
+
 
 def init_db():
+    # Cold-start cost matters: create_all() reflects every table, which is
+    # ~9 sequential round trips to the database (Neon, Singapore) before the
+    # first request can answer. When the schema already exists, one probe
+    # query is enough; seeding only runs on a genuinely empty database.
+    if IS_POSTGRES:
+        with engine.connect() as conn:
+            exists = conn.execute(
+                text("SELECT to_regclass('public.users') IS NOT NULL")).scalar()
+            if exists:
+                counts = conn.execute(text(
+                    "SELECT (SELECT count(*) FROM users),"
+                    " (SELECT count(*) FROM components)")).first()
+                if counts[0] > 0 and counts[1] > 0:
+                    return
     Base.metadata.create_all(engine)
     db = Session()
     try:
@@ -101,17 +138,17 @@ def log_tx(db, *, component_id=None, kit_id=None, type, quantity=0, user=None, n
 
 def issued_map(db) -> dict:
     """component_id -> quantity currently out on active issues."""
+    direct = (db.query(Issue.component_id.label("cid"),
+                       func.coalesce(func.sum(Issue.quantity), 0).label("qty"))
+              .filter(Issue.returned_at.is_(None), Issue.component_id.isnot(None))
+              .group_by(Issue.component_id))
+    via_kits = (db.query(KitItem.component_id.label("cid"),
+                         func.coalesce(func.sum(KitItem.quantity), 0).label("qty"))
+                .join(Issue, Issue.kit_id == KitItem.kit_id)
+                .filter(Issue.returned_at.is_(None))
+                .group_by(KitItem.component_id))
     result = {}
-    rows = (db.query(Issue.component_id, func.coalesce(func.sum(Issue.quantity), 0))
-            .filter(Issue.returned_at.is_(None), Issue.component_id.isnot(None))
-            .group_by(Issue.component_id).all())
-    for cid, qty in rows:
-        result[cid] = result.get(cid, 0) + int(qty)
-    rows = (db.query(KitItem.component_id, func.coalesce(func.sum(KitItem.quantity), 0))
-            .join(Issue, Issue.kit_id == KitItem.kit_id)
-            .filter(Issue.returned_at.is_(None))
-            .group_by(KitItem.component_id).all())
-    for cid, qty in rows:
+    for cid, qty in direct.union_all(via_kits).all():
         result[cid] = result.get(cid, 0) + int(qty)
     return result
 
@@ -199,7 +236,21 @@ def get_current_user(request: Request, authorization: str = Header(default=""),
     payload = parse_token(token) if token else None
     if not payload:
         raise HTTPException(401, "Please log in.")
+    cache_key = (payload.get("uid"), payload.get("tv"))
+    if request.method == "GET":
+        hit = _AUTH_CACHE.get(cache_key)
+        if hit and time_module.time() - hit[0] < _AUTH_CACHE_TTL:
+            user = User(**hit[1])
+            if user.must_change_password and request.url.path not in ALLOWED_WHILE_MUST_CHANGE:
+                raise HTTPException(403, "You must change your temporary password before continuing.")
+            return user
     user = db.get(User, payload.get("uid"))
+    if user and user.is_active and user.token_version == payload.get("tv"):
+        _AUTH_CACHE[cache_key] = (time_module.time(), {
+            "id": user.id, "name": user.name, "email": user.email,
+            "role": user.role, "is_active": bool(user.is_active),
+            "must_change_password": bool(user.must_change_password),
+            "token_version": user.token_version, "password_hash": ""})
     if not user or not user.is_active or user.token_version != payload.get("tv"):
         raise HTTPException(401, "Session expired. Please log in again.")
     if user.must_change_password and request.url.path not in ALLOWED_WHILE_MUST_CHANGE:
@@ -254,15 +305,23 @@ def _setup_record_failure(key: str):
 
 @app.get("/api/health")
 def health(db: DBSession = Depends(get_db)):
-    return {
+    cached = _HEALTH_CACHE["payload"]
+    if cached and time_module.time() - _HEALTH_CACHE["at"] < 30:
+        return cached
+    users_count, sample_count = db.execute(text(
+        "SELECT (SELECT count(*) FROM users),"
+        " (SELECT count(*) FROM components WHERE is_sample)")).first()
+    payload = {
         "ok": True,
         "service": "tarcin-lab-kit-manager",
         "database": "postgres" if IS_POSTGRES else "sqlite",
         "persistent": bool(IS_POSTGRES),
         "secret_configured": bool(os.getenv("APP_SECRET")),
-        "setup_required": db.query(User).count() == 0,
-        "sample_data_present": db.query(Component).filter(Component.is_sample.is_(True)).count() > 0,
+        "setup_required": users_count == 0,
+        "sample_data_present": sample_count > 0,
     }
+    _HEALTH_CACHE.update(at=time_module.time(), payload=payload)
+    return payload
 
 
 @app.post("/api/auth/login")
@@ -1101,16 +1160,25 @@ def packing_pdf(workshop_id: str, user: User = Depends(get_current_user),
 # ---------------------------------------------------------------- dashboard & audit
 @app.get("/api/dashboard")
 def dashboard(user: User = Depends(get_current_user), db: DBSession = Depends(get_db)):
+    cached = _DASH_CACHE["payload"]
+    if cached is not None and time_module.time() - _DASH_CACHE["at"] < _DASH_CACHE_TTL:
+        return cached
     issued = issued_map(db)
     components = db.query(Component).filter(Component.is_active.is_(True)).all()
     comp_dicts = [component_dict(c, issued) for c in components]
     kits = db.query(Kit).filter(Kit.status != "retired").all()
-    active_issues = db.query(Issue).filter(Issue.returned_at.is_(None)).all()
+    active_issues = (db.query(Issue)
+                     .options(joinedload(Issue.kit), joinedload(Issue.component),
+                              joinedload(Issue.issued_by))
+                     .filter(Issue.returned_at.is_(None)).all())
     overdue = [i for i in active_issues if aware(i.due_at) < now()]
-    recent = (db.query(StockTransaction)
-              .options(joinedload(StockTransaction.component),
-                       joinedload(StockTransaction.kit))
-              .order_by(StockTransaction.created_at.desc()).limit(12).all())
+    recent_rows = (db.query(StockTransaction, User.name)
+                   .outerjoin(User, User.id == StockTransaction.done_by_id)
+                   .options(joinedload(StockTransaction.component),
+                            joinedload(StockTransaction.kit))
+                   .order_by(StockTransaction.created_at.desc()).limit(12).all())
+    recent = [row[0] for row in recent_rows]
+    recent_done_by = {row[0].id: row[1] for row in recent_rows}
     # Charts: stock by category + issues per day (last 7 days, IST dates).
     from zoneinfo import ZoneInfo
     ist = ZoneInfo("Asia/Kolkata")
@@ -1133,8 +1201,11 @@ def dashboard(user: User = Depends(get_current_user), db: DBSession = Depends(ge
                                 "label": d.strftime("%a %d"),
                                 "count": day_counts[d.isoformat()]} for d in days],
     }
-    user_names = {u.id: u.name for u in db.query(User).all()}
-    return {
+    stock_health = sorted(
+        comp_dicts,
+        key=lambda d: (0 if d["low_stock"] else 1,
+                       d["available_qty"] / d["total_qty"] if d["total_qty"] else 1))[:6]
+    payload = {
         "totals": {
             "component_types": len(components),
             "total_units": sum(c.total_qty for c in components),
@@ -1152,23 +1223,35 @@ def dashboard(user: User = Depends(get_current_user), db: DBSession = Depends(ge
             "missing_units": sum(c.missing_qty for c in components),
         },
         "alerts": {
-            "overdue": [issue_dict(db, i) for i in sorted(overdue, key=lambda x: aware(x.due_at))],
+            "overdue": [issue_dict(db, i, i.issued_by.name if i.issued_by else "")
+                        for i in sorted(overdue, key=lambda x: aware(x.due_at))],
             "low_stock": [d for d in comp_dicts if d["low_stock"]],
-            "kits_needing_attention": [kit_dict(db, k) for k in kits
-                                       if k.status in ("repair", "incomplete")],
+            "kits_needing_attention": [
+                {"kit_code": k.kit_code, "name": k.name, "status": k.status}
+                for k in kits if k.status in ("repair", "incomplete")],
         },
         "recent_activity": [{
             "id": t.id, "type": t.type, "quantity": t.quantity, "note": t.note,
             "component_name": t.component.name if t.component else None,
             "kit_code": t.kit.kit_code if t.kit else None,
-            "done_by": user_names.get(t.done_by_id, "System"),
+            "done_by": recent_done_by.get(t.id) or "System",
             "created_at": iso(t.created_at),
         } for t in recent],
         "charts": charts,
+        "stock_health": stock_health,
+        "kit_status": {
+            "available": sum(1 for k in kits if k.status == "available"),
+            "issued": sum(1 for k in kits if k.status == "issued"),
+            "repair": sum(1 for k in kits if k.status == "repair"),
+            "incomplete": sum(1 for k in kits if k.status == "incomplete"),
+            "total": len(kits),
+        },
         "sample_data_present": any(c.is_sample for c in components),
         "generated_at": iso(now()),
         "live_poll_seconds": 5,
     }
+    _DASH_CACHE.update(at=time_module.time(), payload=payload)
+    return payload
 
 
 @app.get("/api/audit")

@@ -251,7 +251,7 @@ tr.row-short{background:#fff}tr.row-short:hover{background:#fff}
 .qr-box{text-align:center;padding:14px 8px 4px}
 .qr-box img{width:218px;height:218px;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}
 .muted{color:var(--muted)}.small{font-size:13px}
-.skeleton{display:grid;gap:15px}
+.skeleton{display:grid;gap:15px}.skel-note{font-size:13.5px;font-weight:600;color:var(--slate-600,#52677F);display:flex;align-items:center;gap:9px}.skel-note .live-dot{animation:livePulse 1.2s ease-out infinite}
 .skel{border-radius:var(--radius);background:linear-gradient(100deg,#EAF0F7 40%,#F4F6F9 55%,#EAF0F7 70%);background-size:220% 100%;animation:shimmer 1.25s infinite}
 @keyframes shimmer{to{background-position:-120% 0}}
 @media(max-width:1080px){.grid-2-1{grid-template-columns:1fr}}
@@ -1351,14 +1351,16 @@ function renderSetup(){
     }
   });
 }
-function logout(silent){stopDashboardLive();
+function logout(silent){stopDashboardLive();clearDashCache();localStorage.removeItem("labkit_me");
   token="";me=null;localStorage.removeItem("labkit_token");
   if(silent){renderLogin();return;}
   toast("Logged out.");
   renderLanding();
 }
 function afterLogin(){
+  try{localStorage.setItem("labkit_me",JSON.stringify(me));}catch(e){}
   if(me.must_change_password){renderChangePassword(true);return;}
+  prefetchDashboard();
   renderShell();
   if(pendingKitCode){const code=pendingKitCode;pendingKitCode="";history.replaceState(null,"","/");openKitAction(code);}
   else showView("dashboard");
@@ -1443,7 +1445,7 @@ function showView(view){
   currentView=view;
   document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
   const viewEl=$("#view");
-  if(viewEl)viewEl.innerHTML=`<div class="skeleton"><div class="skel" style="height:118px"></div><div class="skel" style="height:280px"></div></div>`;
+  if(viewEl&&!(view==="dashboard"&&readDashCache()))viewEl.innerHTML=`<div class="skeleton"><div class="skel-note"><span class="live-dot"></span>Loading lab data…</div><div class="skel" style="height:118px"></div><div class="skel" style="height:280px"></div></div>`;
   const views={dashboard:viewDashboard,components:viewComponents,kits:viewKits,issues:viewIssues,
                workshops:viewWorkshops,reports:viewReports,audit:viewAudit,users:viewUsers,apidocs:viewApiDocs,settings:viewSettings};
   (views[view]||viewDashboard)().catch(e=>{toast(e.message,true);});
@@ -1454,33 +1456,49 @@ function workspaceNotice(show){return"";}
 /* Smart polling: SSE long-lived connections are unreliable on Vercel
    serverless, so the dashboard re-checks every 5s (paused when the tab
    is hidden) and re-renders only when the data actually changed. */
-let dashLiveTimer=null, dashSnapshot="", dashTotals=null;
+let dashLiveTimer=null, dashSnapshot="", dashTotals=null, dashPrefetch=null;
 function stopDashboardLive(){if(dashLiveTimer){clearInterval(dashLiveTimer);dashLiveTimer=null;}dashSnapshot="";dashTotals=null;}
+function dashCacheKey(){return "labkit_dash_v2_"+(me?me.email:"");}
+function readDashCache(){
+  try{const raw=localStorage.getItem(dashCacheKey());if(!raw)return null;
+    const parsed=JSON.parse(raw);return parsed&&parsed.d&&parsed.d.totals?parsed:null;}catch(e){return null;}
+}
+function writeDashCache(d){try{localStorage.setItem(dashCacheKey(),JSON.stringify({at:Date.now(),d}));}catch(e){}}
+function clearDashCache(){try{Object.keys(localStorage).filter(k=>k.startsWith("labkit_dash_")).forEach(k=>localStorage.removeItem(k));}catch(e){}}
 async function fetchDashboardData(){
-  const [d,kitsData,compData]=await Promise.all([
-    api("/api/dashboard"),
-    api("/api/kits").catch(()=>({kits:[]})),
-    api("/api/components").catch(()=>({components:[]}))
-  ]);
-  return {d,kitsData,compData};
+  const d=await api("/api/dashboard");
+  writeDashCache(d);
+  return {d};
 }
-function dashboardSnapshotOf({d,kitsData,compData}){
+function prefetchDashboard(){
+  if(!token||dashPrefetch)return;
+  dashPrefetch=fetchDashboardData().catch(()=>null);
+  dashPrefetch.finally(()=>{setTimeout(()=>{dashPrefetch=null;},0);});
+}
+function dashboardSnapshotOf({d}){
   const {generated_at,live_poll_seconds,...rest}=d;
-  return JSON.stringify([rest,kitsData,compData]);
+  return JSON.stringify(rest);
 }
-function renderDashboardData(data,changed=[]){
+function renderDashboardData(data,changed=[],stale=false){
   const el=$("#view");if(!el)return;
   const y=window.scrollY;
-  el.innerHTML=dashboardHtml(data.d,data.kitsData,data.compData,changed);
+  el.innerHTML=dashboardHtml(data.d,changed,stale);
   if(changed.length)window.scrollTo(0,y);
 }
 async function viewDashboard(){
   setTitle("Dashboard",`<button class="btn secondary" onclick="showView('workshops')">${icon("calendar")} Plan workshop</button> <button class="btn" onclick="showView('issues')">${icon("swap")} Issue / return kit</button>`);
   stopDashboardLive();
-  const data=await fetchDashboardData();
+  const cached=readDashCache();
+  if(cached){dashSnapshot=dashboardSnapshotOf(cached);dashTotals=cached.d.totals;
+    renderDashboardData(cached,[],true);}
+  const data=dashPrefetch?await dashPrefetch:await fetchDashboardData();
   if(currentView!=="dashboard")return;
-  dashSnapshot=dashboardSnapshotOf(data);dashTotals=data.d.totals;
-  renderDashboardData(data);
+  if(!data){if(!cached)throw new Error("Dashboard could not load. Check your connection and refresh.");}
+  else{
+    const changedKeys=cached?changedStatKeys(dashTotals,data.d.totals):[];
+    dashSnapshot=dashboardSnapshotOf(data);dashTotals=data.d.totals;
+    renderDashboardData(data,changedKeys);
+  }
   dashLiveTimer=setInterval(async()=>{
     if(currentView!=="dashboard"||document.hidden||!token)return;
     try{
@@ -1488,28 +1506,30 @@ async function viewDashboard(){
       if(currentView!=="dashboard")return;
       const snap=dashboardSnapshotOf(fresh);
       if(snap===dashSnapshot)return;
-      const prev=dashTotals||{},t=fresh.d.totals;
-      const changed=[];
-      if(prev.kits_available!==t.kits_available||prev.kits_total!==t.kits_total)changed.push("kits");
-      if(prev.available_units!==t.available_units)changed.push("available");
-      if(prev.issued_units!==t.issued_units)changed.push("issued");
-      if(prev.overdue!==t.overdue)changed.push("overdue");
-      if(prev.low_stock!==t.low_stock)changed.push("lowstock");
-      if((prev.kits_repair||0)+(prev.kits_incomplete||0)!==t.kits_repair+t.kits_incomplete)changed.push("repair");
+      const t=fresh.d.totals;
+      const changed=changedStatKeys(dashTotals,t);
       dashSnapshot=snap;dashTotals=t;
       renderDashboardData(fresh,changed);
     }catch(e){/* keep showing last good data; next tick retries */}
   },5000);
 }
-function dashboardHtml(d,kitsData,compData,changed=[]){
+function changedStatKeys(prev,t){
+  prev=prev||{};const changed=[];
+  if(prev.kits_available!==t.kits_available||prev.kits_total!==t.kits_total)changed.push("kits");
+  if(prev.available_units!==t.available_units)changed.push("available");
+  if(prev.issued_units!==t.issued_units)changed.push("issued");
+  if(prev.overdue!==t.overdue)changed.push("overdue");
+  if(prev.low_stock!==t.low_stock)changed.push("lowstock");
+  if((prev.kits_repair||0)+(prev.kits_incomplete||0)!==t.kits_repair+t.kits_incomplete)changed.push("repair");
+  return changed;
+}
+function dashboardHtml(d,changed=[],stale=false){
   const t=d.totals;
   const navCount=$("#nav-count-issues");
   if(navCount){navCount.style.display=t.overdue?"":"none";navCount.textContent=t.overdue;}
   const stat=(key,cls,ic,num,lbl,cap)=>`<div class="stat ${cls}${changed.includes(key)?" live-changed":""}" data-stat="${key}"><div class="tile">${icon(ic)}</div><div class="num">${num}</div><div class="lbl">${lbl}</div><div class="cap">${cap}</div></div>`;
-  const kits=kitsData.kits||[];
-  const byStatus={available:0,issued:0,repair:0,incomplete:0};
-  kits.forEach(k=>{if(byStatus[k.status]!==undefined)byStatus[k.status]++;});
-  const kitTotal=Math.max(kits.length,1);
+  const byStatus=d.kit_status||{available:t.kits_available,issued:t.kits_issued,repair:t.kits_repair,incomplete:t.kits_incomplete};
+  const kitTotal=Math.max((d.kit_status&&d.kit_status.total)||t.kits_total,1);
   const pctAvail=Math.round(byStatus.available/kitTotal*100);
   const seg=(n,color,from)=>{const p=n/kitTotal*100;return p?`${color} ${from}% ${from+p}%`:null;};
   let acc=0;const segs=[];
@@ -1517,12 +1537,10 @@ function dashboardHtml(d,kitsData,compData,changed=[]){
     const p=byStatus[k]/kitTotal*100;if(p>0){segs.push(`${c} ${acc}% ${acc+p}%`);acc+=p;}
   });
   const donutBg=segs.length?`conic-gradient(${segs.join(",")})`:"#EAF0F7";
-  const health=[...(compData.components||[])]
-    .sort((a,b)=>((b.low_stock?1:0)-(a.low_stock?1:0))||((a.total_qty?a.available_qty/a.total_qty:1)-(b.total_qty?b.available_qty/b.total_qty:1)))
-    .slice(0,6);
+  const health=d.stock_health||[];
   const updated=new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
   return `
-  <div class="live-bar"><span class="live-dot" aria-hidden="true"></span>Live — this dashboard updates automatically<span class="live-updated">Updated ${updated}</span></div>
+  <div class="live-bar"><span class="live-dot" aria-hidden="true"></span>${stale?"Showing last update — refreshing…":"Live — this dashboard updates automatically"}<span class="live-updated">${stale?"":"Updated "+updated}</span></div>
   <div class="cards">
     ${stat("kits","","box",`${t.kits_available}<span style="color:var(--slate-400);font-size:19px;font-weight:700"> / ${t.kits_total}</span>`,"Kits available","Ready to issue right now")}
     ${stat("available","navy","cpu",t.available_units,"Component units available","Across all shelves")}
@@ -2100,9 +2118,20 @@ async function viewSettings(){
 (async function boot(){
   if(location.pathname==="/setup"){renderSetup();return;}
   if(!token){if(pendingKitCode)renderLogin();else renderLanding();return;}
+  let cachedMe=null;
+  try{cachedMe=JSON.parse(localStorage.getItem("labkit_me")||"null");}catch(e){}
+  if(cachedMe&&!cachedMe.must_change_password&&!pendingKitCode){
+    me=cachedMe;prefetchDashboard();renderShell();showView("dashboard");
+    try{const data=await api("/api/auth/me");me=data.user;
+      try{localStorage.setItem("labkit_me",JSON.stringify(me));}catch(e){}
+      if(me.must_change_password)renderChangePassword(true);
+    }catch(e){logout(true);}
+    return;
+  }
+  prefetchDashboard();
   try{
     const data=await api("/api/auth/me");me=data.user;afterLogin();
-  }catch(e){token="";localStorage.removeItem("labkit_token");if(pendingKitCode)renderLogin();else renderLanding();}
+  }catch(e){token="";localStorage.removeItem("labkit_token");localStorage.removeItem("labkit_me");if(pendingKitCode)renderLogin();else renderLanding();}
 })();
 </script>
 </body>

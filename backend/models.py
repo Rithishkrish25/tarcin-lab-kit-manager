@@ -47,7 +47,7 @@ else:
     # Serverless-friendly pooling for Neon/Postgres.
     engine = create_engine(
         DATABASE_URL, pool_size=5, max_overflow=5, pool_recycle=300,
-        pool_pre_ping=True, connect_args={"connect_timeout": 10},
+        connect_args={"connect_timeout": 10},
     )
 Session = sessionmaker(bind=engine, autoflush=False)
 Base = declarative_base()
@@ -102,7 +102,7 @@ class Kit(Base):
     kit_code = Column(String, unique=True, index=True, nullable=False)
     name = Column(String, nullable=False)
     # available | issued | repair | incomplete | retired
-    status = Column(String, default="available", nullable=False)
+    status = Column(String, default="available", nullable=False, index=True)
     location = Column(String, default="")
     notes = Column(Text, default="")
     is_sample = Column(Boolean, default=False, nullable=False)
@@ -133,15 +133,16 @@ class Issue(Base):
     team = Column(String, default="")
     purpose = Column(String, default="")
     issued_by_id = Column(String, ForeignKey("users.id"), nullable=False)
-    issued_at = Column(DateTime, default=now, nullable=False)
-    due_at = Column(DateTime, nullable=False)
-    returned_at = Column(DateTime, nullable=True)
+    issued_at = Column(DateTime, default=now, nullable=False, index=True)
+    due_at = Column(DateTime, nullable=False, index=True)
+    returned_at = Column(DateTime, nullable=True, index=True)
     returned_by_id = Column(String, ForeignKey("users.id"), nullable=True)
     return_condition = Column(String, nullable=True)  # good|damaged|missing
     return_notes = Column(Text, default="")
     is_sample = Column(Boolean, default=False, nullable=False)
     kit = relationship("Kit")
     component = relationship("Component")
+    issued_by = relationship("User", foreign_keys=[issued_by_id])
 
 
 class StockTransaction(Base):

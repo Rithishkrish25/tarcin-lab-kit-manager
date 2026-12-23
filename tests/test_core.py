@@ -493,3 +493,33 @@ def test_reorder_report_and_audit_csv_and_kit_health():
     kits = client.get("/api/kits", headers=auth("admin")).json()["kits"]
     assert kits and "health" in kits[0]
     assert "times_issued" in kits[0]["health"]
+
+
+def test_dashboard_single_call_payload_and_cache_invalidation():
+    # One /api/dashboard call now carries everything the dashboard paints
+    # (totals, kit status donut, stock health) — no kits/components calls.
+    data = client.get("/api/dashboard", headers=auth("admin")).json()
+    assert data["kit_status"]["total"] == data["totals"]["kits_total"]
+    assert data["stock_health"], "stock health rows must be in the payload"
+    assert all("available_qty" in c and "total_qty" in c
+               for c in data["stock_health"])
+    # Cached payload must be invalidated by a mutation: issue a kit and
+    # the very next dashboard read must already show the change.
+    kits = client.get("/api/kits", headers=auth("admin")).json()["kits"]
+    free = next((k for k in kits if k["status"] == "available"), None)
+    assert free, "need an available kit for the cache test"
+    before = client.get("/api/dashboard", headers=auth("admin")).json()
+    r = client.post("/api/issues", headers=auth("admin"), json={
+        "kit_id": free["id"], "issued_to_name": "Cache Test",
+        "college": "Test College", "team": "T1", "purpose": "cache check",
+        "due_at": due(2)})
+    assert r.status_code in (200, 201), r.text
+    after = client.get("/api/dashboard", headers=auth("admin")).json()
+    assert after["totals"]["kits_available"] == before["totals"]["kits_available"] - 1
+    # Return it so later state stays clean.
+    issue_id = r.json()["issue"]["id"]
+    rr = client.post(f"/api/issues/{issue_id}/return", headers=auth("admin"),
+                     json={"condition": "good", "notes": ""})
+    assert rr.status_code == 200, rr.text
+    restored = client.get("/api/dashboard", headers=auth("admin")).json()
+    assert restored["totals"]["kits_available"] == before["totals"]["kits_available"]
