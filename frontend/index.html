@@ -639,15 +639,6 @@ h1,h2,h3{font-weight:800}
 @keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(42,74,120,.38)}70%{box-shadow:0 0 0 8px rgba(42,74,120,0)}100%{box-shadow:0 0 0 0 rgba(42,74,120,0)}}
 .stat.live-changed{animation:liveChanged 1.6s ease}
 @keyframes liveChanged{0%{background:#DCE7F2;box-shadow:0 0 0 2px #3A5F94}100%{background:var(--card)}}
-.api-group{margin-bottom:18px}
-.api-row{display:flex;gap:14px;align-items:baseline;padding:11px 4px;border-bottom:1px solid var(--line-soft,#E4EBF3);flex-wrap:wrap}
-.api-row:last-child{border-bottom:0}
-.api-method{flex:none;min-width:62px;text-align:center;font-size:11.5px;font-weight:800;letter-spacing:.06em;padding:4px 8px;border-radius:7px;background:#21385E;color:#FFF8EC}
-.api-method.m-post{background:#2A4A78}.api-method.m-put{background:#3A5F94}.api-method.m-delete{background:#B42318}
-.api-path{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;font-weight:700;color:var(--navy-900,#182C4A);word-break:break-all}
-.api-desc{color:var(--slate-600,#52677F);font-size:13.5px;flex:1 1 260px}
-.api-access{flex:none}
-.api-intro code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#EAF0F7;border-radius:6px;padding:2px 7px;font-size:13px;color:#21385E}
 .global-search{position:relative;flex:0 1 340px;min-width:200px}
 .global-search input{width:100%;padding:10px 14px 10px 38px;border:1px solid var(--line,#D7E1EC);border-radius:11px;background:var(--card,#fff);font:inherit;font-size:14px;color:var(--navy-900,#182C4A)}
 .global-search .gs-ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#8CA0B5;display:flex}
@@ -787,8 +778,6 @@ html[data-theme="night"] .bar,html[data-theme="night"] .chart-row .bar{backgroun
 html[data-theme="night"] .empty .empty-ic,html[data-theme="night"] .stat .tile,html[data-theme="night"] .panel-head .tile,
 html[data-theme="night"] .report-card .tile{background:rgba(122,156,196,.18);color:#C9D8EA}
 html[data-theme="night"] .check-list{background:rgba(16,32,54,.6)}
-html[data-theme="night"] .api-intro code{background:rgba(122,156,196,.18);color:#D6E1EE}
-html[data-theme="night"] .api-path{color:#FFF8F0}
 html[data-theme="night"] .chart-row .val,html[data-theme="night"] .week-col .n{color:#FFF8F0}
 html[data-theme="night"] .kit-card ul li{border-color:rgba(201,216,234,.13)}
 html[data-theme="night"] .qty-chip{background:rgba(122,156,196,.2);color:#D6E1EE}
@@ -873,7 +862,6 @@ html[data-theme="night"] .block-error,html[data-theme="night"] .form-error{backg
 .success-box{border-radius:14px;background:rgba(255,255,255,.7)}
 html[data-theme="night"] .success-box{background:rgba(28,48,78,.7);color:#E8EEF6}
 .badge{backdrop-filter:blur(6px)}
-.api-method{border-radius:8px;box-shadow:0 8px 16px -8px rgba(33,56,94,.6)}
 /* landing sections glass consistency */
 .l-step{background:linear-gradient(160deg,rgba(58,95,148,.94),rgba(33,56,94,.96) 60%,rgba(24,44,74,.97));border:1px solid rgba(255,248,240,.18);border-radius:22px;box-shadow:0 28px 54px -22px rgba(24,44,74,.5)}
 .l-cta-band .primary{box-shadow:0 16px 34px rgba(0,0,0,.32),inset 0 1px 0 #fff}
@@ -896,6 +884,39 @@ html[data-theme="night"] .landing{background:linear-gradient(180deg,#16263F,#101
 .avatar{width:36px;height:36px}
 .landing{padding-top:0;background:linear-gradient(180deg,#21385E 0,#21385E 120px,transparent 120px),#21385E}
 .l-hero::before{width:100%;left:0;transform:none}
+
+/* landing2: one-screen hero, consistent preview, equal glass cards */
+.l-hero{min-height:calc(100dvh - 80px);padding:clamp(12px,2.4vh,26px) clamp(20px,3.6vw,52px) clamp(38px,5.5vh,54px);gap:clamp(28px,3.8vw,56px)}
+.l-hero h1{font-size:clamp(38px,min(4.15vw,7.4vh),60px);line-height:1.04;margin:18px 0 16px}
+.l-sub{font-size:clamp(15px,1.15vw,17px);line-height:1.58}
+.l-cta{margin-top:26px}.l-cta .primary,.l-cta .ghost{padding:13px 30px}
+.l-hero-note{margin-top:16px}
+.l-visual{gap:14px}
+.l-3d{height:clamp(208px,29vh,258px)}
+.l-preview{padding:17px 22px 15px}
+.l-preview .pv-head{margin-bottom:12px}
+.l-preview .pv-kpi b{font-size:clamp(23px,2vw,30px)}
+.l-preview .pv-row{margin-top:11px;padding-top:10px;font-size:13px}
+.l-preview .pv-kit{margin-top:11px;padding-top:11px}
+.l-section{padding:clamp(48px,7vh,76px) clamp(20px,4vw,56px)}
+.l-feats,.l-steps{grid-auto-rows:1fr;margin-top:40px}
+.l-feat,.l-step{height:100%;display:flex;flex-direction:column}
+.l-feat p,.l-step p{flex:1}
+.l-feat{padding:26px}
+html[data-theme="night"] .l-section{background-color:#14263F;color:#D6E1EE}
+html[data-theme="night"] .l-section.alt{background-color:#101E33}
+html[data-theme="night"] .l-section h2,html[data-theme="night"] .l-feat h3{color:#FFF8F0}
+html[data-theme="night"] .l-sec-sub,html[data-theme="night"] .l-feat p{color:#A9BCD2}
+html[data-theme="night"] .l-feat{background:rgba(33,56,94,.55);border-color:rgba(201,216,234,.22)}
+@media(max-width:960px){
+ .l-hero{min-height:0;padding:22px 20px 44px;gap:26px}
+ .l-hero h1{font-size:clamp(34px,9vw,44px);margin:16px 0 14px}
+ .l-cta{margin-top:22px}
+ .l-3d{height:212px}
+ .l-preview{padding:16px 18px 14px}
+ .l-feats,.l-steps{grid-auto-rows:auto}
+}
+@media(max-width:480px){.l-3d{height:198px}.l-hero-note{display:none}.l-cta .primary,.l-cta .ghost{padding:12px 22px}}
 </style>
 </head>
 <body>
@@ -1404,18 +1425,18 @@ function renderLanding(){
       <div class="l-3d" data-rv="right" style="--d:140ms" id="hero-3d" aria-label="3D view of a QR-labelled robotics lab kit">
         <span class="l-3d-tag">QR-labelled lab kit</span>
         <div class="l-3d-fallback" id="hero-3d-fallback">Robotics lab kit</div>
-        <span class="l-chip c1" data-depth="14"><span class="cdot"></span>QR Issue</span><span class="l-chip c2" data-depth="-18"><span class="cdot"></span>245 units <small>tracked</small></span><span class="l-chip c3" data-depth="10"><span class="cdot"></span>Overdue alerts</span><div class="l-3d-cap">TRC-KIT-001 · Robotics Starter Kit<span>ESP32 · Servo · Sensor · Battery — tracked as one kit</span></div>
+        <span class="l-chip c1" data-depth="14"><span class="cdot"></span>QR Issue</span><span class="l-chip c2" data-depth="-18"><span class="cdot"></span>246 units <small>tracked</small></span><span class="l-chip c3" data-depth="10"><span class="cdot"></span>Overdue alerts</span><div class="l-3d-cap">TRC-KIT-001 · Robotics Starter Kit<span>ESP32 · Servo · Sensor · Battery — tracked as one kit</span></div>
       </div>
       <div class="l-preview" data-rv="right" style="--d:300ms" aria-label="Lab dashboard overview">
         <div class="pv-head"><span class="pv-title">Lab dashboard</span><span class="pv-tag">Operations overview</span></div>
         <div class="pv-kpis">
-          <div class="pv-kpi"><b><span data-count="4">4</span><small>/5</small></b><span>Kits available</span></div>
-          <div class="pv-kpi"><b><span data-count="245">245</span></b><span>Component units</span></div>
+          <div class="pv-kpi"><b><span data-count="8">8</span><small>/10</small></b><span>Kits available</span></div>
+          <div class="pv-kpi"><b><span data-count="246">246</span></b><span>Units available</span></div>
           <div class="pv-kpi"><b><span data-count="1">1</span></b><span>Overdue issue</span></div>
-          <div class="pv-kpi"><b><span data-count="1">1</span></b><span>Low-stock item</span></div>
+          <div class="pv-kpi"><b><span data-count="2">2</span></b><span>Low-stock items</span></div>
         </div>
-        <div class="pv-row"><span class="dot"></span><span><b>TRC-KIT-005</b> overdue — follow up first</span></div>
-        <div class="pv-row"><span><b>Stock health</b></span><div class="pv-bar"><i data-bar="86" style="width:86%"></i></div><span class="pv-pct"><span data-count="86">86</span>%</span></div>
+        <div class="pv-row"><span class="dot"></span><span><b>TRC-KIT-007</b> overdue — follow up first</span></div>
+        <div class="pv-row"><span><b>Stock health</b></span><div class="pv-bar"><i data-bar="88" style="width:88%"></i></div><span class="pv-pct"><span data-count="88">88</span>%</span></div>
         <div class="pv-kit"><span class="qr-ic">${icon("qr")}</span><div><b>TRC-KIT-001 · Robotics Starter Kit</b>Lab Rack 1 — scan the QR label to issue</div><span class="st">Available</span></div>
       </div>
       </div>
@@ -1602,13 +1623,13 @@ function afterLogin(){
 const NAV=[
  ["dashboard","dashboard","Dashboard"],["components","cpu","Components"],["kits","box","Kits & QR"],
  ["issues","swap","Issue / Return"],["workshops","calendar","Workshops"],["reports","chart","Reports"],
- ["audit","list","Audit Log"],["users","users","Users"],["apidocs","code","API Docs"],["settings","sliders","Settings"]
+ ["audit","list","Audit Log"],["users","users","Users"],["settings","sliders","Settings"]
 ];
 const PAGE_SUB={dashboard:"Lab inventory at a glance — alerts, kits and stock health.",
  components:"Component stock, locations and low-stock status.",kits:"QR-labelled kits ready to issue, return or repair.",
  issues:"Issue kits by QR scan or search, and track every return.",workshops:"Packing lists with per-team quantities and shortage checks.",
  reports:"Download stock, issue-history and damage reports.",audit:"Append-only history of every stock change.",
- users:"Team accounts and roles.",apidocs:"REST API reference for the Lab Kit Manager backend.",settings:"Your account and system status."};
+ users:"Team accounts and roles.",settings:"Your account and system status."};
 function canEdit(){return me.role==="admin"||me.role==="staff";}
 
 function syncThemeBtn(){const b=$("#theme-btn");if(!b)return;const night=document.documentElement.dataset.theme==="night";
@@ -1630,7 +1651,7 @@ function syncTabbar(view){const map={dashboard:"dashboard",issues:"issues",works
   const tab=map[view]||"more";
   document.querySelectorAll(".tabbar button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));}
 function renderShell(){
-  const navItems=NAV.filter(([v])=>(v!=="users"&&v!=="apidocs")||me.role==="admin")
+  const navItems=NAV.filter(([v])=>v!=="users"||me.role==="admin")
                     .filter(([v])=>v!=="audit"||canEdit());
   $("#app").innerHTML=`
   <div class="shell">
@@ -1715,7 +1736,7 @@ function showView(view){
   const viewEl=$("#view");
   if(viewEl&&!(view==="dashboard"&&readDashCache()))viewEl.innerHTML=`<div class="skeleton"><div class="skel-note"><span class="live-dot"></span>Loading lab data…</div><div class="skel" style="height:118px"></div><div class="skel" style="height:280px"></div></div>`;
   const views={dashboard:viewDashboard,components:viewComponents,kits:viewKits,issues:viewIssues,
-               workshops:viewWorkshops,reports:viewReports,audit:viewAudit,users:viewUsers,apidocs:viewApiDocs,settings:viewSettings};
+               workshops:viewWorkshops,reports:viewReports,audit:viewAudit,users:viewUsers,settings:viewSettings};
   (views[view]||viewDashboard)().catch(e=>{toast(e.message,true);});
 }
 function workspaceNotice(show){return"";}
@@ -2334,20 +2355,6 @@ async function resetUser(id,email){
   if(!confirm(`Reset password for ${email}?\n\nNew temporary password: ${tp}\n\nShare it privately. They must change it on next login, and their old sessions will stop working.`))return;
   try{const r=await api(`/api/users/${id}/reset-password`,{method:"POST",body:{temporary_password:tp}});toast(r.message);viewUsers();}
   catch(e){toast(e.message,true);}
-}
-/* ---------------- API docs (admin) ---------------- */
-async function viewApiDocs(){
-  setTitle("API Docs");
-  const data=await api("/api/api-docs");
-  const total=data.groups.reduce((n,g)=>n+g.endpoints.length,0);
-  $("#view").innerHTML=`
-  <div class="panel api-intro">${panelHead("code","REST API reference","Every endpoint below is generated from the backend OpenAPI spec, so this page always matches the live server.")}
-    <p class="muted" style="margin:0 0 8px">Base path <code>${esc(data.base_path)}</code> · Version <code>${esc(data.version)}</code> · ${total} endpoints</p>
-    <p class="muted" style="margin:0">Auth: ${esc(data.auth)} Roles are enforced on the server — admin, staff and intern.</p>
-  </div>
-  ${data.groups.map(g=>`<div class="panel api-group">${panelHead("layers",esc(g.name),"")}
-    ${g.endpoints.map(e=>`<div class="api-row"><span class="api-method m-${esc(e.method.toLowerCase())}">${esc(e.method)}</span><span class="api-path">${esc(e.path)}</span><span class="api-desc">${esc(e.description)}</span><span class="badge navy api-access">${esc(e.access)}</span></div>`).join("")}
-  </div>`).join("")}`;
 }
 async function viewSettings(){
   setTitle("Settings");
