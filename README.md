@@ -23,9 +23,11 @@ the sign-in page, and signed-in users go straight to the dashboard.
 | Issue / return | By QR deep link (`/k/TRC-KIT-001`) or manual search; issued-to name/phone/college/team, due date; return condition good / damaged / missing |
 | Stock integrity | `available = total − issued − damaged − in repair − missing`; issued quantity is derived from active issues, never typed in |
 | Workshops | College/topic/date/students/team size + per-team component template → teams, required qty, spare %, live shortage check, packed checklist, PDF/Excel packing list |
-| Dashboard & alerts | Kits available/issued, overdue issues, low stock, kits in repair/incomplete, recent activity |
-| Reports | Stock, issue/return history, damage & repair — Excel and PDF downloads |
-| Audit log | Append-only `stock_transactions`: who changed what, when, and why |
+| Dashboard & alerts | Kits available/issued, overdue issues, low stock, kits in repair/incomplete, recent activity, stock-by-category and last-7-days charts, live auto-refresh (5s), instant cached first paint |
+| Search | Global search across components, kits and issued-to names/colleges/teams |
+| Interface | Frosted-glass sidebar (collapsible), night mode, liquid-glass mobile tab bar, 3D landing page with scroll reveals; slate-navy + cream, Plus Jakarta Sans, Tarcin logo |
+| Reports | Stock, issue/return history, damage & repair, reorder list — Excel and PDF downloads; per-issue receipt PDF with QR |
+| Audit log | Append-only `stock_transactions`: who changed what, when, and why; CSV export (admin/staff) |
 
 ## Initial workspace data
 
@@ -49,7 +51,7 @@ backend/security.py   PBKDF2 hashing + HMAC-signed tokens
 backend/reports.py    Excel (openpyxl) and PDF (reportlab) builders
 backend/seed.py       Env-based account seeding + initial workspace data
 api/index.py          Vercel ASGI entrypoint
-tests/test_core.py    17 automated tests for the core logic
+tests/test_core.py    26 automated tests for the core logic
 ```
 
 Why PostgreSQL: inventory is transaction data — issue/return counts must
@@ -118,8 +120,10 @@ POST /api/issues/{id}/return    {condition: good|damaged|missing}
 POST/GET /api/workshops         GET /api/workshops/{id}
 PUT  /api/workshops/{id}/packed
 GET  /api/workshops/{id}/packing.xlsx | packing.pdf
-GET  /api/dashboard             GET /api/audit
-GET  /api/reports/{stock|issues|damage}.{xlsx|pdf}
+GET  /api/dashboard             GET /api/audit   GET /api/audit/export.csv
+GET  /api/search?q=             POST /api/issues/{id}/return (above)
+GET  /api/issues/{id}/receipt.pdf
+GET  /api/reports/{stock|issues|damage|reorder}.{xlsx|pdf}
 GET/POST /api/users             POST /api/users/{id}/reset-password   (admin)
 POST /api/admin/clear-sample-data                                     (admin)
 GET  /k/{kit_code}              QR deep link into the app
@@ -154,7 +158,8 @@ it is a working proposal to validate with the mentor.
 
 ## Known limits / Phase 2
 
-- Alerts are in-app only (WhatsApp/email reminders are Phase 2).
+- Overdue reminders open a prefilled WhatsApp (wa.me) message when a phone
+  number is recorded; automated WhatsApp/email sending is Phase 2.
 - No purchase orders/supplier management yet.
 - No integration with Thiran/ChargeOne (needs company access and permission).
 - Kit contents are counted within component totals; creating a kit does not
