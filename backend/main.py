@@ -1499,7 +1499,7 @@ def _frontend_response(request: Request):
         _frontend_cache.update(mtime=mtime, body=body,
                                etag='"' + hashlib.sha256(body).hexdigest()[:24] + '"')
     headers = {"ETag": _frontend_cache["etag"],
-               "Cache-Control": "public, max-age=0, must-revalidate"}
+               "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=300"}
     if request.headers.get("if-none-match") == _frontend_cache["etag"]:
         return Response(status_code=304, headers=headers)
     return Response(_frontend_cache["body"], media_type="text/html", headers=headers)
