@@ -528,6 +528,47 @@ h1,h2,h3{font-weight:800}
 .l-3d-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#A9BCD2;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 @media(max-width:960px){.l-3d{height:230px}}
 @media(max-width:480px){.l-3d{height:205px}.l-3d .l-3d-cap{display:none}}
+
+/* ---------- landing scroll-driven 3D (progressive enhancement) ---------- */
+.landing{overflow-x:clip}
+.l-hero,.l-cta-band{position:relative;overflow:hidden}
+.l-hero>*{position:relative;z-index:1}
+.l-orb{position:absolute;border-radius:50%;pointer-events:none;z-index:0!important;filter:blur(2px)}
+.l-orb-a{width:520px;height:520px;right:-160px;top:-220px;background:radial-gradient(circle at 35% 35%,rgba(122,156,196,.34),rgba(47,78,126,.10) 62%,transparent 72%)}
+.l-orb-b{width:380px;height:380px;left:-170px;bottom:-190px;background:radial-gradient(circle at 40% 40%,rgba(169,188,210,.22),rgba(33,56,94,.05) 65%,transparent 72%)}
+.l-cta-band .l-orb-a{right:-120px;top:-260px}
+.l-cta-band>*:not(.l-orb){position:relative;z-index:1}
+.landing.scroll3d .l-hero,.landing.scroll3d .l-feats,.landing.scroll3d .l-steps,
+.landing.scroll3d .l-section .l-inner,.landing.scroll3d .l-cta-band,.landing.scroll3d .l-visual{perspective:1250px}
+.landing.scroll3d [data-rv]{opacity:.14;transform-style:preserve-3d;backface-visibility:hidden;
+  transition:opacity .62s cubic-bezier(.22,.61,.21,1) var(--d,0ms),transform .88s cubic-bezier(.22,.61,.21,1) var(--d,0ms),box-shadow .88s ease var(--d,0ms)}
+.landing.scroll3d [data-rv="up"]{transform:translateY(44px) translateZ(-70px) rotateX(13deg)}
+.landing.scroll3d [data-rv="left"]{transform:translateX(-52px) translateZ(-60px) rotateY(15deg)}
+.landing.scroll3d [data-rv="right"]{transform:translateX(58px) translateY(18px) translateZ(-80px) rotateY(-17deg) rotateX(5deg)}
+.landing.scroll3d [data-rv="flip"]{transform:translateY(46px) rotateX(19deg);transform-origin:50% 100%}
+.landing.scroll3d [data-rv="zoom"]{transform:translateY(34px) translateZ(-120px) scale(.94) rotateX(8deg)}
+.landing.scroll3d [data-rv="drop"]{transform:translateY(-26px) translateZ(-40px) rotateX(-9deg)}
+.landing.scroll3d [data-rv].in{opacity:1;transform:none}
+.landing.scroll3d [data-rv].settled{transition:opacity .4s ease,transform .45s cubic-bezier(.22,.61,.21,1),box-shadow .45s ease}
+.landing.scroll3d .l-feat.in.settled:hover{transform:translateY(-7px) rotateX(2.5deg) rotateY(-1.5deg);box-shadow:0 26px 48px rgba(24,44,74,.16)}
+.landing.scroll3d .l-step.in.settled:hover{transform:translateY(-7px) rotateX(2.5deg) rotateY(1.5deg);box-shadow:0 26px 48px rgba(24,44,74,.28)}
+.landing.scroll3d .l-preview.tilt-live{transition:transform .22s ease-out,box-shadow .45s ease}
+.l-hero h1 .l-line{display:block}
+[data-px]{will-change:transform}
+@media(max-width:960px){
+ .landing.scroll3d [data-rv="up"]{transform:translateY(30px) translateZ(-40px) rotateX(8deg)}
+ .landing.scroll3d [data-rv="left"]{transform:translateX(-26px) translateZ(-35px) rotateY(8deg)}
+ .landing.scroll3d [data-rv="right"]{transform:translateX(28px) translateY(12px) translateZ(-45px) rotateY(-9deg) rotateX(3deg)}
+ .landing.scroll3d [data-rv="flip"]{transform:translateY(34px) rotateX(14deg)}
+ .landing.scroll3d [data-rv="zoom"]{transform:translateY(24px) translateZ(-70px) scale(.96) rotateX(5deg)}
+ .l-orb-a{width:340px;height:340px;right:-150px;top:-150px}
+ .l-orb-b{width:260px;height:260px;left:-140px}
+}
+@media(prefers-reduced-motion:reduce){
+ .landing.scroll3d [data-rv]{opacity:1!important;transform:none!important;transition:none!important}
+ [data-px]{will-change:auto}
+}
+
 @media print{.sidebar,.topbar,.toolbar,.no-print,.notice-banner{display:none!important}.main{margin:0;width:100%;padding:0}}
 
 /* official Tarcin logo (tarcin.in) */
@@ -842,11 +883,88 @@ function initHero3D(){
     },100);
   }
 }
+
+/* ---------------- landing scroll-driven 3D reveals + parallax ---------------- */
+let scroll3dCleanup=null;
+function initScroll3D(){
+  if(scroll3dCleanup){scroll3dCleanup();scroll3dCleanup=null;}
+  const landing=document.querySelector(".landing");
+  if(!landing)return;
+  const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduced)return; /* content stays fully visible, no animation */
+  const items=Array.from(landing.querySelectorAll("[data-rv]"));
+  if(!items.length)return;
+  /* stagger grid children (feature cards, steps, hero sequence) */
+  landing.querySelectorAll(".l-feats,.l-steps").forEach(grid=>{
+    Array.from(grid.children).forEach((el,i)=>el.style.setProperty("--d",(i%3)*110+"ms"));
+  });
+  landing.classList.add("scroll3d");
+  const settle=el=>{setTimeout(()=>{el.classList.add("settled");
+    if(el.classList.contains("l-preview"))el.classList.add("tilt-live");},980);};
+  let io=null;
+  if("IntersectionObserver" in window){
+    io=new IntersectionObserver(entries=>{
+      entries.forEach(en=>{
+        if(en.isIntersecting){en.target.classList.add("in");settle(en.target);io.unobserve(en.target);}
+      });
+    },{threshold:0.08,rootMargin:"0px 0px 9% 0px"});
+    items.forEach(el=>io.observe(el));
+  }else{
+    items.forEach(el=>{el.classList.add("in");settle(el);});
+  }
+  /* safety: never leave anything hidden */
+  const safety=setTimeout(()=>items.forEach(el=>{const r=el.getBoundingClientRect();
+    if(r.top<window.innerHeight&&r.bottom>0){el.classList.add("in");settle(el);}}),6000);
+  /* dashboard preview: subtle mouse tilt once settled (desktop pointers only) */
+  const preview=landing.querySelector(".l-preview");
+  const fine=window.matchMedia&&window.matchMedia("(pointer:fine)").matches;
+  let onTilt=null,onTiltLeave=null;
+  if(preview&&fine){
+    onTilt=e=>{
+      if(!preview.classList.contains("tilt-live"))return;
+      const r=preview.getBoundingClientRect();
+      const x=(e.clientX-r.left)/r.width-0.5, y=(e.clientY-r.top)/r.height-0.5;
+      preview.style.transform="rotateY("+(x*7).toFixed(2)+"deg) rotateX("+(-y*6).toFixed(2)+"deg) translateZ(6px)";
+    };
+    onTiltLeave=()=>{preview.style.transform="";};
+    preview.addEventListener("pointermove",onTilt);
+    preview.addEventListener("pointerleave",onTiltLeave);
+  }
+  /* parallax depth layers, transform-only, rAF-throttled */
+  const layers=Array.from(landing.querySelectorAll("[data-px]"));
+  let raf=null;
+  const applyPx=()=>{
+    raf=null;
+    if(!document.body.contains(landing))return;
+    const vh=window.innerHeight||800;
+    const damp=window.innerWidth<=960?0.45:1;
+    layers.forEach(el=>{
+      const r=el.getBoundingClientRect();
+      if(r.bottom<-80||r.top>vh+80)return;
+      const off=(r.top+r.height/2-vh/2)*parseFloat(el.dataset.px||"0")*damp;
+      const clamped=Math.max(-46,Math.min(46,off));
+      el.style.transform="translate3d(0,"+clamped.toFixed(1)+"px,0)";
+    });
+  };
+  const onScroll=()=>{if(raf==null)raf=requestAnimationFrame(applyPx);};
+  window.addEventListener("scroll",onScroll,{passive:true});
+  window.addEventListener("resize",onScroll);
+  applyPx();
+  scroll3dCleanup=()=>{
+    clearTimeout(safety);
+    if(io)io.disconnect();
+    if(raf!=null)cancelAnimationFrame(raf);
+    window.removeEventListener("scroll",onScroll);
+    window.removeEventListener("resize",onScroll);
+    if(preview&&onTilt){preview.removeEventListener("pointermove",onTilt);preview.removeEventListener("pointerleave",onTiltLeave);}
+  };
+}
+
 function renderLanding(){
-  const feat=(ic,title,desc)=>`<div class="l-feat"><div class="fic">${icon(ic)}</div><h3>${title}</h3><p>${desc}</p></div>`;
+  const feat=(ic,title,desc)=>`<div class="l-feat" data-rv="flip"><div class="fic">${icon(ic)}</div><h3>${title}</h3><p>${desc}</p></div>`;
   $("#app").innerHTML=`
   <div class="landing">
-    <header class="l-nav">
+    <header class="l-nav" data-rv="drop">
       ${logoMark()}
       <div class="l-brand"><b>Lab Kit Manager</b><span>Tarcin Robotics</span></div>
       <div class="spacer"></div>
@@ -856,23 +974,25 @@ function renderLanding(){
       <button class="l-login-btn" onclick="renderLogin()">Login</button>
     </header>
     <section class="l-hero">
-      <div>
-        <span class="l-eyebrow">${icon("zap")} Robotics lab operations</span>
-        <h1>Every kit. Every component.<br><span class="cream">Always accounted for.</span></h1>
-        <p class="l-sub">One system for the Tarcin Robotics lab — component stock, QR-labelled kits, workshop packing and overdue alerts, so nothing goes missing on workshop day.</p>
-        <div class="l-cta">
+      <div class="l-orb l-orb-a" data-px="-0.055" aria-hidden="true"></div>
+      <div class="l-orb l-orb-b" data-px="0.04" aria-hidden="true"></div>
+      <div data-px="-0.018">
+        <span class="l-eyebrow" data-rv="left">${icon("zap")} Robotics lab operations</span>
+        <h1><span class="l-line" data-rv="left" style="--d:90ms">Every kit. Every component.</span><span class="l-line cream" data-rv="left" style="--d:200ms">Always accounted for.</span></h1>
+        <p class="l-sub" data-rv="left" style="--d:310ms">One system for the Tarcin Robotics lab — component stock, QR-labelled kits, workshop packing and overdue alerts, so nothing goes missing on workshop day.</p>
+        <div class="l-cta" data-rv="up" style="--d:410ms">
           <button class="primary" onclick="renderLogin()">Login</button>
           <a class="ghost" href="#how">See how it works</a>
         </div>
-        <p class="l-hero-note">${icon("shield")} Staff access only — accounts are created by the lab admin.</p>
+        <p class="l-hero-note" data-rv="up" style="--d:500ms">${icon("shield")} Staff access only — accounts are created by the lab admin.</p>
       </div>
-      <div class="l-visual">
-      <div class="l-3d" id="hero-3d" aria-label="3D view of a QR-labelled robotics lab kit">
+      <div class="l-visual" data-px="0.022">
+      <div class="l-3d" data-rv="right" style="--d:140ms" id="hero-3d" aria-label="3D view of a QR-labelled robotics lab kit">
         <span class="l-3d-tag">QR-labelled lab kit</span>
         <div class="l-3d-fallback" id="hero-3d-fallback">Robotics lab kit</div>
         <div class="l-3d-cap">TRC-KIT-001 · Robotics Starter Kit<span>ESP32 · Servo · Sensor · Battery — tracked as one kit</span></div>
       </div>
-      <div class="l-preview" aria-label="Lab dashboard overview">
+      <div class="l-preview" data-rv="right" style="--d:300ms" aria-label="Lab dashboard overview">
         <div class="pv-head"><span class="pv-title">Lab dashboard</span><span class="pv-tag">Operations overview</span></div>
         <div class="pv-kpis">
           <div class="pv-kpi"><b>4<small>/5</small></b><span>Kits available</span></div>
@@ -888,9 +1008,9 @@ function renderLanding(){
     </section>
     <section class="l-section" id="features">
       <div class="l-inner">
-        <p class="l-sec-eyebrow">What it does</p>
-        <h2>Built for the daily work of a robotics lab</h2>
-        <p class="l-sec-sub">Kits go out to colleges and teams every week. This system knows where every kit and component is, who has it, and when it must come back.</p>
+        <p class="l-sec-eyebrow" data-rv="up">What it does</p>
+        <h2 data-rv="zoom" style="--d:100ms">Built for the daily work of a robotics lab</h2>
+        <p class="l-sec-sub" data-rv="up" style="--d:200ms">Kits go out to colleges and teams every week. This system knows where every kit and component is, who has it, and when it must come back.</p>
         <div class="l-feats">
           ${feat("qr","QR kit issue & return","Every kit box carries a QR label. Scan it to issue or return — the system blocks double-issue and out-of-stock issue automatically.")}
           ${feat("alert","Overdue & low-stock alerts","Late returns and components running below their minimum level are flagged on the dashboard before they become a problem.")}
@@ -903,28 +1023,30 @@ function renderLanding(){
     </section>
     <section class="l-section alt" id="how">
       <div class="l-inner">
-        <p class="l-sec-eyebrow">How it works</p>
-        <h2>Three steps, start to finish</h2>
-        <p class="l-sec-sub">No registers, no guesswork — the kit label and the system do the tracking.</p>
+        <p class="l-sec-eyebrow" data-rv="up">How it works</p>
+        <h2 data-rv="zoom" style="--d:100ms">Three steps, start to finish</h2>
+        <p class="l-sec-sub" data-rv="up" style="--d:200ms">No registers, no guesswork — the kit label and the system do the tracking.</p>
         <div class="l-steps">
-          <div class="l-step"><span class="n">1</span><h3>Scan the kit QR</h3><p>Point a phone camera at the label on the kit box. The issue screen for that exact kit opens.</p></div>
-          <div class="l-step"><span class="n">2</span><h3>Issue to the team</h3><p>Record the name, college, team and return date. If the kit is already out, the system blocks the issue.</p></div>
-          <div class="l-step"><span class="n">3</span><h3>Return & track</h3><p>Scan again on return and mark the condition. Good goes back to stock; damaged goes to repair; overdue is flagged.</p></div>
+          <div class="l-step" data-rv="flip"><span class="n">1</span><h3>Scan the kit QR</h3><p>Point a phone camera at the label on the kit box. The issue screen for that exact kit opens.</p></div>
+          <div class="l-step" data-rv="flip"><span class="n">2</span><h3>Issue to the team</h3><p>Record the name, college, team and return date. If the kit is already out, the system blocks the issue.</p></div>
+          <div class="l-step" data-rv="flip"><span class="n">3</span><h3>Return & track</h3><p>Scan again on return and mark the condition. Good goes back to stock; damaged goes to repair; overdue is flagged.</p></div>
         </div>
       </div>
     </section>
     <section class="l-cta-band">
-      <h2>Know where every kit is, every day.</h2>
-      <p>Sign in to see today's alerts, available kits and stock health.</p>
-      <button class="l-login-btn" style="padding:15px 40px;font-size:15.5px" onclick="renderLogin()">Login</button>
+      <div class="l-orb l-orb-a" data-px="-0.05" aria-hidden="true"></div>
+      <h2 data-rv="zoom">Know where every kit is, every day.</h2>
+      <p data-rv="up" style="--d:130ms">Sign in to see today's alerts, available kits and stock health.</p>
+      <span data-rv="up" style="--d:240ms;display:inline-block"><button class="l-login-btn" style="padding:15px 40px;font-size:15.5px" onclick="renderLogin()">Login</button></span>
     </section>
-    <footer class="l-footer">
+    <footer class="l-footer" data-rv="up">
       <span><b>Tarcin Lab Kit Manager</b> · Tarcin Robotics</span>
       <div class="spacer"></div>
       <span>Built for the Tarcin Robotics lab team</span>
     </footer>
   </div>`;
   window.scrollTo(0,0);
+  initScroll3D();
   initHero3D();
 }
 function authShell(inner,compact){
