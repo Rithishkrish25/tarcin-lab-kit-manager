@@ -580,6 +580,56 @@ h1,h2,h3{font-weight:800}
 .sidebar .tarcin-logo-chip img{height:40px}
 @media(max-width:560px){.l-nav{gap:10px}.tarcin-logo-chip{padding:4px 7px}.tarcin-logo-chip img{height:29px}.l-brand b{font-size:14.5px}.l-brand span{display:none}.l-login-btn{padding:10px 18px}}
 @media(max-height:720px){.auth-page .auth-brand-head .tarcin-logo-chip img{height:44px}}
+
+/* ---------- landing premium polish ---------- */
+.l-progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:60;background:rgba(255,248,240,.14);pointer-events:none}
+.l-progress i{display:block;height:100%;background:linear-gradient(90deg,#8CA0B5,#FFF8F0);transform:scaleX(0);transform-origin:0 50%}
+.l-hero::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);z-index:0;pointer-events:none;
+ background-image:linear-gradient(rgba(201,216,234,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(201,216,234,.05) 1px,transparent 1px);
+ background-size:54px 54px;-webkit-mask-image:radial-gradient(75% 70% at 68% 38%,#000 30%,transparent 78%);mask-image:radial-gradient(75% 70% at 68% 38%,#000 30%,transparent 78%)}
+.l-hero h1 .cream{background:linear-gradient(100deg,#C9D8EA 20%,#ffffff 42%,#A9BCD2 58%,#C9D8EA 80%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:lSheen 5.5s ease-in-out infinite}
+@keyframes lSheen{0%,100%{background-position:110% 0}50%{background-position:-10% 0}}
+.l-cta .primary,.l-login-btn{box-shadow:0 14px 30px rgba(0,0,0,.28),inset 0 1px 0 #fff;transition:transform .25s cubic-bezier(.22,.61,.21,1),box-shadow .25s ease,background .2s}
+.l-cta .primary:hover,.l-login-btn:hover{transform:translateY(-3px);box-shadow:0 20px 38px rgba(0,0,0,.34),inset 0 1px 0 #fff}
+.l-cta .ghost{transition:transform .25s ease,border-color .2s,background .2s}
+.l-cta .ghost:hover{transform:translateY(-3px);background:rgba(255,248,240,.07)}
+.l-3d{height:clamp(300px,39vh,372px);border-radius:22px;background:radial-gradient(90% 110% at 50% 0%,#3A5F94 0%,#2A4A78 42%,#21385E 68%,#182C4A 100%);box-shadow:0 40px 80px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,248,240,.22)}
+.l-chip{position:absolute;z-index:3;display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:99px;
+ background:rgba(24,44,74,.58);border:1px solid rgba(255,248,240,.38);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
+ color:#fff;font-size:12px;font-weight:800;letter-spacing:.01em;box-shadow:0 16px 34px rgba(0,0,0,.30);white-space:nowrap;animation:lFloat 5s ease-in-out infinite;will-change:transform}
+.l-chip small{font-weight:600;color:#C9D8EA;font-size:11px}
+.l-chip .cdot{width:7px;height:7px;border-radius:50%;background:#FFF8F0;box-shadow:0 0 0 4px rgba(255,248,240,.18);flex:none}
+.l-chip.c1{left:16px;top:52px}.l-chip.c2{right:16px;top:64px;animation-delay:-1.7s}.l-chip.c3{right:18px;bottom:52px;animation-delay:-3.2s}
+@keyframes lFloat{0%,100%{margin-top:0}50%{margin-top:-8px}}
+.l-preview{box-shadow:0 40px 80px rgba(0,0,0,.42),inset 0 1px 0 #fff}
+.l-preview .pv-row .dot{animation:lPulse 1.9s ease-out infinite}
+@keyframes lPulse{0%{box-shadow:0 0 0 0 rgba(180,35,24,.45)}70%{box-shadow:0 0 0 9px rgba(180,35,24,0)}100%{box-shadow:0 0 0 0 rgba(180,35,24,0)}}
+.l-preview .pv-bar i{background:linear-gradient(90deg,#3A5F94,#21385E)}
+.l-preview .pv-kpi b span{font-size:inherit;font-weight:inherit;color:inherit}
+#features{border-radius:30px 30px 0 0;margin-top:-30px;position:relative;z-index:2;box-shadow:0 -24px 50px rgba(0,0,0,.22)}
+.l-section{background-image:radial-gradient(rgba(47,78,126,.10) 1.2px,transparent 1.3px);background-size:26px 26px}
+.l-section.alt{background-image:radial-gradient(rgba(47,78,126,.08) 1.2px,transparent 1.3px)}
+.l-feat{position:relative;overflow:hidden;transform-style:preserve-3d;box-shadow:0 10px 28px rgba(24,44,74,.07)}
+.l-feat::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;
+ background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(201,216,234,.16),transparent 62%)}
+.l-feat.tilt-on::after{opacity:1}
+.l-feat .fic{transform:translateZ(34px);box-shadow:0 14px 24px rgba(47,78,126,.22),inset 0 1px 0 #fff;background:linear-gradient(145deg,#fff,#DCE7F2)}
+.l-feat h3,.l-feat p{transform:translateZ(18px)}
+.l-steps{position:relative}
+.l-steps::before{content:"";position:absolute;left:8%;right:8%;top:50px;height:3px;border-radius:99px;z-index:0;
+ background:linear-gradient(90deg,#3A5F94,#C9D8EA);transform:scaleX(var(--line,0));transform-origin:0 50%;opacity:.85}
+.l-step{position:relative;z-index:1;box-shadow:0 24px 48px rgba(24,44,74,.20);background:linear-gradient(160deg,#2A4A78,#21385E 60%,#182C4A)}
+.l-step .n{background:radial-gradient(circle at 32% 28%,#fff,#E8EEF6 55%,#A9BCD2);box-shadow:0 12px 22px rgba(0,0,0,.32),inset 0 -4px 8px rgba(47,78,126,.28),inset 0 2px 3px #fff;transform:translateZ(30px)}
+.l-cta-band{background:radial-gradient(80% 130% at 50% 0%,#2F4E7E,#21385E 62%,#182C4A)}
+.l-footer{background:linear-gradient(180deg,#182C4A,#12233E);border-top:1px solid rgba(255,248,240,.12)}
+@media(max-width:960px){.l-3d{height:262px}.l-chip{font-size:11px;padding:7px 11px}.l-chip.c3{display:none}#features{border-radius:22px 22px 0 0;margin-top:-22px}}
+@media(max-width:480px){.l-3d{height:232px}.l-chip.c2{top:auto;bottom:16px}}
+@media(prefers-reduced-motion:reduce){
+ .l-hero h1 .cream{animation:none;color:#C9D8EA;background:none}
+ .l-chip,.l-preview .pv-row .dot{animation:none}
+ .l-progress{display:none}
+ .l-cta .primary:hover,.l-login-btn:hover,.l-cta .ghost:hover{transform:none}
+}
 </style>
 </head>
 <body>
@@ -697,10 +747,11 @@ function initHero3D(){
 
     const scene=new THREE.Scene();
     const camera=new THREE.PerspectiveCamera(38,1,0.1,100);
-    camera.position.set(0,2.3,7.9);
+    camera.position.set(0,2.35,7.45);
     camera.lookAt(0,0.15,0);
 
-    scene.add(new THREE.AmbientLight(0xdfe9f5,0.75));
+    scene.add(new THREE.AmbientLight(0xdfe9f5,0.9));
+    const glow=new THREE.PointLight(0xc9d8ea,0.45,14);glow.position.set(0,3.4,3.2);scene.add(glow);
     const key=new THREE.DirectionalLight(0xffffff,1.05);
     key.position.set(4,7,5);key.castShadow=true;
     key.shadow.mapSize.set(1024,1024);
@@ -811,7 +862,7 @@ function initHero3D(){
       root.add(d);
     }
 
-    kit.rotation.y=-0.32;kit.scale.setScalar(1.05);
+    kit.rotation.y=-0.32;kit.scale.setScalar(1.12);
     root.position.y=0.3;
 
     const resize=()=>{
@@ -819,7 +870,7 @@ function initHero3D(){
       if(!w||!h)return;
       renderer.setSize(w,h,false);
       camera.aspect=w/h;
-      camera.position.z=w<520?10.2:7.9;
+      camera.position.z=w<520?9.6:7.45;
       camera.updateProjectionMatrix();
     };
     resize();
@@ -950,7 +1001,92 @@ function initScroll3D(){
   window.addEventListener("scroll",onScroll,{passive:true});
   window.addEventListener("resize",onScroll);
   applyPx();
+
+  /* ---- premium polish: counters, card tilt+glare, magnetic CTA, chips, progress, steps line ---- */
+  const extraCleanup=[];
+  /* animated counters + stock bar when preview revealed */
+  const counters=Array.from(landing.querySelectorAll("[data-count]"));
+  const bar=landing.querySelector("[data-bar]");
+  let counted=false;
+  const runCounters=()=>{
+    if(counted)return;counted=true;
+    const t0=performance.now(),dur=1300;
+    if(bar){bar.style.transition="none";bar.style.width="0%";}
+    counters.forEach(el=>el.textContent="0");
+    const tick=now=>{
+      const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3);
+      counters.forEach(el=>el.textContent=String(Math.round(parseFloat(el.dataset.count)*e)));
+      if(bar)bar.style.width=(parseFloat(bar.dataset.bar)*e).toFixed(1)+"%";
+      if(k<1&&document.body.contains(landing))requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  };
+  if(preview&&"IntersectionObserver" in window){
+    const cio=new IntersectionObserver(es=>{if(es[0].isIntersecting){runCounters();cio.disconnect();}},{threshold:0.35});
+    cio.observe(preview);extraCleanup.push(()=>cio.disconnect());
+  }else runCounters();
+  if(fine){
+    /* feature cards: mouse 3D tilt + glare */
+    landing.querySelectorAll(".l-feat").forEach(card=>{
+      const mv=e=>{
+        if(!card.classList.contains("settled"))return;
+        const r=card.getBoundingClientRect();
+        const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+        card.classList.add("tilt-on");
+        card.style.setProperty("--mx",(x*100)+"%");card.style.setProperty("--my",(y*100)+"%");
+        card.style.transition="transform .18s ease-out,box-shadow .3s ease";
+        card.style.transform="translateY(-7px) rotateY("+((x-.5)*11).toFixed(2)+"deg) rotateX("+((.5-y)*10).toFixed(2)+"deg) translateZ(8px)";
+        card.style.boxShadow="0 30px 56px rgba(24,44,74,.18)";
+      };
+      const lv=()=>{card.classList.remove("tilt-on");card.style.transform="";card.style.boxShadow="";};
+      card.addEventListener("pointermove",mv);card.addEventListener("pointerleave",lv);
+      extraCleanup.push(()=>{card.removeEventListener("pointermove",mv);card.removeEventListener("pointerleave",lv);});
+    });
+    /* magnetic hero Login */
+    const mag=landing.querySelector(".l-cta .primary");
+    if(mag){
+      const mv=e=>{const r=mag.getBoundingClientRect();
+        const x=(e.clientX-r.left-r.width/2)/r.width,y=(e.clientY-r.top-r.height/2)/r.height;
+        mag.style.transform="translate("+(x*10).toFixed(1)+"px,"+(y*7-3).toFixed(1)+"px)";};
+      const lv=()=>{mag.style.transform="";};
+      mag.addEventListener("pointermove",mv);mag.addEventListener("pointerleave",lv);
+      extraCleanup.push(()=>{mag.removeEventListener("pointermove",mv);mag.removeEventListener("pointerleave",lv);});
+    }
+    /* glass chips parallax with mouse over 3D panel */
+    const panel=landing.querySelector(".l-3d"),chips=Array.from(landing.querySelectorAll(".l-chip"));
+    if(panel&&chips.length){
+      let cRaf=null,cx=0,cy=0;
+      const apply=()=>{cRaf=null;chips.forEach(ch=>{const d=parseFloat(ch.dataset.depth||"10");
+        ch.style.transform="translate3d("+(cx*d).toFixed(1)+"px,"+(cy*d*0.7).toFixed(1)+"px,0)";});};
+      const mv=e=>{const r=panel.getBoundingClientRect();
+        cx=(e.clientX-r.left)/r.width-.5;cy=(e.clientY-r.top)/r.height-.5;
+        if(cRaf==null)cRaf=requestAnimationFrame(apply);};
+      const lv=()=>{cx=0;cy=0;if(cRaf==null)cRaf=requestAnimationFrame(apply);};
+      panel.addEventListener("pointermove",mv);panel.addEventListener("pointerleave",lv);
+      extraCleanup.push(()=>{panel.removeEventListener("pointermove",mv);panel.removeEventListener("pointerleave",lv);if(cRaf!=null)cancelAnimationFrame(cRaf);});
+    }
+  }
+  /* scroll progress + steps connecting line (rAF, transform/var only) */
+  const prog=landing.querySelector(".l-progress i");
+  const steps=landing.querySelector(".l-steps");
+  let pRaf=null;
+  const onProg=()=>{
+    pRaf=null;
+    if(!document.body.contains(landing))return;
+    const doc=document.documentElement;
+    const max=doc.scrollHeight-window.innerHeight;
+    if(prog)prog.style.transform="scaleX("+(max>0?Math.min(1,window.scrollY/max):0).toFixed(4)+")";
+    if(steps){const r=steps.getBoundingClientRect(),vh=window.innerHeight;
+      const k=Math.max(0,Math.min(1,(vh*0.88-r.top)/(r.height*0.75)));
+      steps.style.setProperty("--line",k.toFixed(3));}
+  };
+  const queueProg=()=>{if(pRaf==null)pRaf=requestAnimationFrame(onProg);};
+  window.addEventListener("scroll",queueProg,{passive:true});
+  window.addEventListener("resize",queueProg);
+  onProg();
+  extraCleanup.push(()=>{window.removeEventListener("scroll",queueProg);window.removeEventListener("resize",queueProg);if(pRaf!=null)cancelAnimationFrame(pRaf);});
   scroll3dCleanup=()=>{
+    extraCleanup.forEach(fn=>{try{fn();}catch(e){}});
     clearTimeout(safety);
     if(io)io.disconnect();
     if(raf!=null)cancelAnimationFrame(raf);
@@ -963,7 +1099,7 @@ function initScroll3D(){
 function renderLanding(){
   const feat=(ic,title,desc)=>`<div class="l-feat" data-rv="flip"><div class="fic">${icon(ic)}</div><h3>${title}</h3><p>${desc}</p></div>`;
   $("#app").innerHTML=`
-  <div class="landing">
+  <div class="landing"><div class="l-progress" aria-hidden="true"><i></i></div>
     <header class="l-nav" data-rv="drop">
       ${logoMark()}
       <div class="l-brand"><b>Lab Kit Manager</b><span>Tarcin Robotics</span></div>
@@ -990,18 +1126,18 @@ function renderLanding(){
       <div class="l-3d" data-rv="right" style="--d:140ms" id="hero-3d" aria-label="3D view of a QR-labelled robotics lab kit">
         <span class="l-3d-tag">QR-labelled lab kit</span>
         <div class="l-3d-fallback" id="hero-3d-fallback">Robotics lab kit</div>
-        <div class="l-3d-cap">TRC-KIT-001 · Robotics Starter Kit<span>ESP32 · Servo · Sensor · Battery — tracked as one kit</span></div>
+        <span class="l-chip c1" data-depth="14"><span class="cdot"></span>QR Issue</span><span class="l-chip c2" data-depth="-18"><span class="cdot"></span>245 units <small>tracked</small></span><span class="l-chip c3" data-depth="10"><span class="cdot"></span>Overdue alerts</span><div class="l-3d-cap">TRC-KIT-001 · Robotics Starter Kit<span>ESP32 · Servo · Sensor · Battery — tracked as one kit</span></div>
       </div>
       <div class="l-preview" data-rv="right" style="--d:300ms" aria-label="Lab dashboard overview">
         <div class="pv-head"><span class="pv-title">Lab dashboard</span><span class="pv-tag">Operations overview</span></div>
         <div class="pv-kpis">
-          <div class="pv-kpi"><b>4<small>/5</small></b><span>Kits available</span></div>
-          <div class="pv-kpi"><b>245</b><span>Component units</span></div>
-          <div class="pv-kpi"><b>1</b><span>Overdue issue</span></div>
-          <div class="pv-kpi"><b>1</b><span>Low-stock item</span></div>
+          <div class="pv-kpi"><b><span data-count="4">4</span><small>/5</small></b><span>Kits available</span></div>
+          <div class="pv-kpi"><b><span data-count="245">245</span></b><span>Component units</span></div>
+          <div class="pv-kpi"><b><span data-count="1">1</span></b><span>Overdue issue</span></div>
+          <div class="pv-kpi"><b><span data-count="1">1</span></b><span>Low-stock item</span></div>
         </div>
         <div class="pv-row"><span class="dot"></span><span><b>TRC-KIT-005</b> overdue — follow up first</span></div>
-        <div class="pv-row"><span><b>Stock health</b></span><div class="pv-bar"><i style="width:86%"></i></div><span class="pv-pct">86%</span></div>
+        <div class="pv-row"><span><b>Stock health</b></span><div class="pv-bar"><i data-bar="86" style="width:86%"></i></div><span class="pv-pct"><span data-count="86">86</span>%</span></div>
         <div class="pv-kit"><span class="qr-ic">${icon("qr")}</span><div><b>TRC-KIT-001 · Robotics Starter Kit</b>Lab Rack 1 — scan the QR label to issue</div><span class="st">Available</span></div>
       </div>
       </div>
