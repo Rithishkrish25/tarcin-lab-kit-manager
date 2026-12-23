@@ -1,6 +1,7 @@
 """Excel and PDF report builders. Each takes plain rows and returns bytes."""
 import io
-from datetime import datetime, timezone
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -9,14 +10,15 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
-from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 
-NAVY = "0F2A43"
+NAVY = "21385E"
 TEAL = "0E7C7B"
+IST = ZoneInfo("Asia/Kolkata")
 
 
 def _stamp() -> str:
-    return datetime.now(timezone.utc).strftime("%d %b %Y, %H:%M UTC")
+    return datetime.now(IST).strftime("%d %b %Y, %I:%M %p IST")
 
 
 def make_excel(title: str, headers: list, rows: list) -> bytes:
@@ -66,10 +68,15 @@ def make_pdf(title: str, subtitle: str, headers: list, rows: list, landscape_mod
         Paragraph(subtitle or f"Generated {_stamp()}", styles["Normal"]),
         Spacer(1, 6 * mm),
     ]
-    cell_style = styles["Normal"]
-    cell_style.fontSize = 8.5
-    cell_style.leading = 11
-    header_style = styles["Normal"]
+    # Header/body cells are Paragraphs, so their text colour comes from the
+    # paragraph style — TableStyle TEXTCOLOR does not affect Paragraph text.
+    # Use dedicated styles so header text is cream/white on the navy row.
+    cell_style = ParagraphStyle(
+        "ReportCell", parent=styles["Normal"], fontSize=8.5, leading=11,
+        textColor=colors.HexColor("#16263F"))
+    header_style = ParagraphStyle(
+        "ReportHeader", parent=styles["Normal"], fontSize=8.5, leading=11,
+        textColor=colors.HexColor("#FFF8EC"))
     data = [[Paragraph(f"<b>{h}</b>", header_style) for h in headers]]
     for row in rows:
         data.append([Paragraph(str(v).replace("\n", "<br/>"), cell_style) for v in row])
